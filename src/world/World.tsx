@@ -28,7 +28,7 @@ function Part({ parts, name, mat = stone, ...props }: { parts: Parts; name: stri
   );
 }
 
-type Pose = 'stand' | 'walk' | 'kneel' | 'reach' | 'wind';
+type Pose = 'stand' | 'kneel' | 'reach' | 'wind';
 
 /** blender/build_figures.py で布を落としたマントの人物。正面は +z */
 function Figure({ parts, pose, cloak = yellow, body = dark, ...props }: { parts: Parts; pose: Pose; cloak?: THREE.Material; body?: THREE.Material } & JSX.IntrinsicElements['group']) {
@@ -36,6 +36,29 @@ function Figure({ parts, pose, cloak = yellow, body = dark, ...props }: { parts:
     <group {...props}>
       <mesh geometry={parts[`Fig_${pose}_cloak`].geometry} material={cloak} />
       <mesh geometry={parts[`Fig_${pose}_body`].geometry} material={body} />
+    </group>
+  );
+}
+
+/** 歩きのコマ（build_figures.py の Walk_0..11）。STRIDE は 1 周期で進む距離（モデルの縮尺 1 のとき） */
+const WALK_FRAMES = 12, STRIDE = 1.344;
+
+/** 進んだ距離からコマを選ぶので、足が地面を滑らない。distance はワールド単位 */
+function Walker({ parts, distance, scale = 1, cloak = yellow, body = dark, ...props }: {
+  parts: Parts; distance: () => number; scale?: number; cloak?: THREE.Material; body?: THREE.Material;
+} & JSX.IntrinsicElements['group']) {
+  const c = useRef<THREE.Mesh>(null);
+  const b = useRef<THREE.Mesh>(null);
+  useFrame(() => {
+    const cycle = distance() / (STRIDE * scale);
+    const i = Math.floor((((cycle % 1) + 1) % 1) * WALK_FRAMES);
+    if (c.current) c.current.geometry = parts[`Walk_${i}_cloak`].geometry;
+    if (b.current) b.current.geometry = parts[`Walk_${i}_body`].geometry;
+  });
+  return (
+    <group scale={scale} {...props}>
+      <mesh ref={c} geometry={parts.Walk_0_cloak.geometry} material={cloak} />
+      <mesh ref={b} geometry={parts.Walk_0_body.geometry} material={body} />
     </group>
   );
 }
@@ -81,7 +104,9 @@ function StairsStage({ parts }: { parts: Parts }) {
       {[-1, 1].flatMap((sx) => [0, 1, 2, 3].map((i) => (
         <Part key={`${sx}${i}`} parts={parts} name="Column" position={[sx * 5.2, i * 0.32 * 3.5, -1 - i * 3]} />
       )))}
-      <group ref={walker}><Figure parts={parts} pose="walk" rotation={[0, Math.PI, 0]} scale={1.15} /></group>
+      <group ref={walker}>
+        <Walker parts={parts} distance={() => Math.min(S.walk, 1) * (STEPS - 1) * STEP_DEPTH} rotation={[0, Math.PI, 0]} scale={1.15} />
+      </group>
       <group ref={kneeler} position={[0.4, STEPS * STEP_RISE, -STEPS * STEP_DEPTH - 0.8]}>
         <Figure parts={parts} pose="kneel" rotation={[0, Math.PI, 0]} scale={1.15} />
       </group>
@@ -214,10 +239,11 @@ function TempleStage({ parts }: { parts: Parts }) {
 }
 
 /** 神殿へ歩いて集まる人たち（主人公だけ黄色） */
-const CROWD: { x: number; z: number; pose: Pose; hero?: boolean }[] = [
-  { x: -3.2, z: 9, pose: 'walk' }, { x: -1.4, z: 11.5, pose: 'stand' }, { x: 0.3, z: 8, pose: 'walk', hero: true },
-  { x: 1.9, z: 12, pose: 'walk' }, { x: 3.6, z: 10, pose: 'stand' },
+const CROWD: { x: number; z: number; hero?: boolean }[] = [
+  { x: -3.2, z: 9 }, { x: -1.4, z: 11.5 }, { x: 0.3, z: 8, hero: true }, { x: 1.9, z: 12 }, { x: 3.6, z: 10 },
 ];
+const crowdT = (i: number) => THREE.MathUtils.clamp(S.gather * 1.3 - i * 0.06, 0, 1);
+const CROWD_WALK = 4.5; // 神殿へ進む距離
 
 function Crowd({ parts }: { parts: Parts }) {
   const g = useRef<THREE.Group[]>([]);
@@ -225,15 +251,16 @@ function Crowd({ parts }: { parts: Parts }) {
     g.current.forEach((o, i) => {
       if (!o) return;
       const c = CROWD[i];
-      const t = THREE.MathUtils.clamp(S.gather * 1.3 - i * 0.06, 0, 1);
-      o.position.set(c.x * (1 - t * 0.35), 0, STAGE.temple + c.z - t * 4.5);
+      const t = crowdT(i);
+      o.position.set(c.x * (1 - t * 0.35), 0, STAGE.temple + c.z - t * CROWD_WALK);
+      o.rotation.y = Math.PI + Math.atan2(c.x * 0.35, CROWD_WALK); // 中央へ寄りながら進む向き
     });
   });
   return (
     <>
       {CROWD.map((c, i) => (
         <group key={i} ref={(el) => { if (el) g.current[i] = el; }}>
-          <Figure parts={parts} pose={c.pose} cloak={c.hero ? yellow : stone} rotation={[0, Math.PI, 0]} scale={1.15} />
+          <Walker parts={parts} distance={() => crowdT(i) * Math.hypot(CROWD_WALK, c.x * 0.35) + i * 0.37} cloak={c.hero ? yellow : stone} scale={1.15} />
         </group>
       ))}
     </>

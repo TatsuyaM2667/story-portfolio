@@ -31,18 +31,6 @@ def stand():
     )
 
 
-def walk():
-    p = stand()
-    p.update(
-        pelvis=V(0, 0, 0.92), chest=V(0, -0.03, 1.26), neck=V(0, -0.05, 1.47), head=V(0, -0.07, 1.6), top=V(0, -0.06, 1.73),
-        shL=V(0.19, -0.03, 1.41), elL=V(0.22, 0.12, 1.15), wrL=V(0.23, 0.2, 0.92), haL=V(0.23, 0.22, 0.82),
-        shR=V(-0.19, -0.03, 1.41), elR=V(-0.22, -0.16, 1.16), wrR=V(-0.23, -0.3, 0.95), haR=V(-0.23, -0.36, 0.87),
-        hiL=V(0.1, 0, 0.9), knL=V(0.1, -0.22, 0.52), anL=V(0.1, -0.32, 0.08), toL=V(0.1, -0.44, 0.03),
-        hiR=V(-0.1, 0, 0.9), knR=V(-0.1, 0.12, 0.5), anR=V(-0.1, 0.32, 0.16), toR=V(-0.1, 0.24, 0.02),
-    )
-    return p
-
-
 def kneel():
     return dict(
         pelvis=V(0, 0.05, 0.56), chest=V(0, -0.04, 0.88), neck=V(0, -0.1, 1.07), head=V(0, -0.18, 1.16), top=V(0, -0.22, 1.28),
@@ -62,7 +50,7 @@ def reach():
     return p
 
 
-POSES = {"stand": (stand, 0.0), "walk": (walk, 0.0), "kneel": (kneel, 0.0), "reach": (reach, 0.0), "wind": (stand, 7.0)}
+POSES = {"stand": (stand, 0.0), "kneel": (kneel, 0.0), "reach": (reach, 0.0), "wind": (stand, 7.0)}
 
 BONES = [
     ("pelvis", "chest"), ("chest", "neck"), ("neck", "head"), ("head", "top"),
@@ -93,7 +81,7 @@ def new_obj(name, me):
     return ob
 
 
-def skin_object(name, joints, bones, radius, subsurf=2):
+def skin_object(name, joints, bones, radius, subsurf=2, keep=False):
     keys = list(joints.keys())
     idx = {k: i for i, k in enumerate(keys)}
     me = bpy.data.meshes.new(name)
@@ -107,7 +95,7 @@ def skin_object(name, joints, bones, radius, subsurf=2):
         sv.use_root = i == 0
     ss = ob.modifiers.new("sub", "SUBSURF")
     ss.levels = ss.render_levels = subsurf
-    return bake(ob)
+    return ob if keep else bake(ob)
 
 
 def make_body(name, p):
@@ -236,6 +224,86 @@ for i, (pose, (fn, wind)) in enumerate(POSES.items()):
         finished.append(o)
     scene.frame_set(1)
     print("POSE_DONE", pose, len(cloak.data.vertices))
+
+# ---------------------------------------------------------------- 歩きのアニメーション
+CYCLE = 24          # 1 周期（2 歩）のフレーム数
+WALK_FRAMES = 12    # 書き出すコマ数
+LEG = 0.42          # 腿・すねの長さ
+
+
+def gait(phi):
+    """歩行周期の位相 phi（0..2π）での関節位置。その場で足踏みし、前進はサイト側で付ける"""
+    legs = {}
+    for side, sx, ph in (("L", 0.1, phi), ("R", -0.1, phi + math.pi)):
+        a = 0.42 * math.sin(ph)                                   # 腿の前後の振り（+ が前）
+        k = 0.08 + 0.95 * max(0.0, math.cos(ph - 0.3)) ** 2       # 振り出す間だけ膝を曲げる
+        knee = V(sx, -LEG * math.sin(a), -LEG * math.cos(a))
+        ankle = knee + V(0, -LEG * math.sin(a - k), -LEG * math.cos(a - k))
+        legs[side] = (sx, knee, ankle, a)
+    hip_z = 0.08 - min(legs["L"][2].z, legs["R"][2].z)  # 低い方の足が地面に着くよう骨盤の高さを決める
+    pel = V(0, 0, hip_z)
+    p = dict(pelvis=pel, chest=pel + V(0, -0.04, 0.34), neck=pel + V(0, -0.06, 0.56), head=pel + V(0, -0.08, 0.69), top=pel + V(0, -0.08, 0.82))
+    for side, (sx, knee, ankle, a) in legs.items():
+        hi = V(sx, 0, hip_z - 0.03)
+        p["hi" + side], p["kn" + side], p["an" + side] = hi, hi + knee, hi + ankle
+        p["to" + side] = hi + ankle + V(0, -0.12, -0.05)
+        sh = pel + V(sx * 1.9, -0.04, 0.5)
+        sw = -0.8 * a                                              # 腕は逆の脚と一緒に振る
+        el = sh + V(sx * 0.3, -0.27 * math.sin(sw), -0.27 * math.cos(sw))
+        wr = el + V(0, -0.26 * math.sin(sw + 0.3), -0.26 * math.cos(sw + 0.3))
+        p["sh" + side], p["el" + side], p["wr" + side] = sh, el, wr
+        p["ha" + side] = wr + V(0, -0.1 * math.sin(sw + 0.3), -0.1 * math.cos(sw + 0.3))
+    return p
+
+
+def make_walk():
+    p0 = gait(0.0)
+    keys = list(p0.keys())
+    body = skin_object("walk_body", p0, BONES, RADIUS, keep=True)
+    body.modifiers.new("col", "COLLISION")
+    body.collision.thickness_outer = 0.015
+    cloak = make_cloak("walk_cloak", p0, slit_deg=14)
+
+    def pose_at(frame):
+        p = gait(2 * math.pi * ((frame - 1) % CYCLE) / CYCLE)
+        for i, k in enumerate(keys):
+            body.data.vertices[i].co = p[k]
+        body.data.update()
+        return p
+
+    bpy.app.handlers.frame_change_pre.append(lambda sc, *_: pose_at(sc.frame_current))
+    start = 2 * CYCLE + 1  # 布が落ち着いた 3 周目を書き出す
+    take = {start + round(i * CYCLE / WALK_FRAMES): i for i in range(WALK_FRAMES)}
+    out = []
+    scene.frame_set(1)
+    for f in range(1, start + CYCLE):
+        scene.frame_set(f)
+        if f not in take:
+            continue
+        i = take[f]
+        dg = bpy.context.evaluated_depsgraph_get()
+        c = new_obj(f"Walk_{i}_cloak", bpy.data.meshes.new_from_object(cloak.evaluated_get(dg)))
+        so = c.modifiers.new("solid", "SOLIDIFY")
+        so.thickness = 0.012
+        bake(c)
+        c = join([c, make_hood(f"hood_w{i}", pose_at(f))], f"Walk_{i}_cloak")
+        smooth(c)
+        b = new_obj(f"Walk_{i}_body", bpy.data.meshes.new_from_object(body.evaluated_get(dg)))
+        for o in (c, b):
+            o.hide_viewport = True  # 以後のシミュレーションに当たらないように
+        out += [c, b]
+    bpy.app.handlers.frame_change_pre.clear()
+    # 1 周期で骨盤が進むべき距離（立脚の足が後ろへ動く量 × 2）
+    ys = [gait(2 * math.pi * k / 48)["anL"].y for k in range(48)]
+    print("WALK_STRIDE", round(2 * (max(ys) - min(ys)), 3))
+    bpy.data.objects.remove(cloak)
+    bpy.data.objects.remove(body)
+    scene.frame_set(1)
+    return out
+
+
+finished += make_walk()
+print("WALK_DONE")
 
 bpy.data.objects.remove(ground)
 for o in finished:
