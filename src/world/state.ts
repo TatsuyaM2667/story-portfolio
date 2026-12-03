@@ -43,18 +43,17 @@ export const STAGE = {
   pcb: -600,
 } as const;
 
-/** Ame Linux の起動ログ（CRT の画面に出す） */
+/** CRT の画面に出す起動ログ（Chimera Linux → River → SeoritsuOS） */
 export const BOOT = [
-  '[    0.000000] Linux version 6.x-ame (clang) #1 SMP PREEMPT_DYNAMIC',
+  '[    0.000000] Linux version 6.x (clang) #1 SMP PREEMPT_DYNAMIC',
   '[    0.412071] sched: BORE scheduler enabled',
-  '[    0.913552] limine: handing off to kernel',
-  '[    1.096233] Run /sbin/init as init process',
-  '[  OK  ] ame-init  (PID 1, written in Zig)',
-  '[  OK  ] Mounted Alpine-based rootfs',
-  '[  OK  ] Started ame-setup (TUI installer)',
+  '[    1.096233] Run /usr/bin/init as init process',
+  '[  OK  ] dinit: started service "boot"',
+  '[  OK  ] Mounted /  (musl, Chimera Linux)',
+  '[  OK  ] Started seatd, dbus, pipewire',
   '',
-  'ame login: tatsuya',
-  '$ uname -sr',
-  'Linux 6.x-ame',
+  'chimera login: tatsuya',
+  '$ river & seoritsu',
+  '$ kuraokami',
   '$ _',
 ];

@@ -12,9 +12,9 @@ import s from './Diagrams.module.css';
 const rng = (seed: number) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const cx = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(' ');
 
-/** 言語・技術のロゴ（public/logos/*.svg。Simple Icons と公式サイトより）。CSS mask で好きな色に塗る */
+/** 言語・技術のロゴ（public/logos/。Simple Icons と各公式サイトより）。CSS mask で好きな色に塗る */
 export function Logo({ name, label, className }: { name: string; label: string; className?: string }) {
-  const url = `url(/logos/${name}.svg)`;
+  const url = `url(/logos/${name.includes('.') ? name : `${name}.svg`})`;
   return <i className={cx(s.logo, className)} role="img" aria-label={label} style={{ WebkitMaskImage: url, maskImage: url }} />;
 }
 
@@ -176,49 +176,37 @@ export function Code({ lang, className }: { lang: keyof typeof SNIPPETS; classNa
   return <pre className={cx(s.code, className)} aria-hidden="true"><code data-type>{SNIPPETS[lang]}</code></pre>;
 }
 
-/** NagiScript のコンパイラの流れ */
+/** terminal-pixel-animation の流れ: 同じ画素が、ターミナルとブラウザの両方へ */
 export function Pipeline({ className }: { className?: string }) {
-  const nodes = ['SOURCE', 'LEXER', 'PARSER', 'AST', 'NAGI IR'];
   return (
     <figure className={cx(s.pipeline, className)} aria-hidden="true">
       <div className={s.nodes}>
-        {nodes.map((n) => <span key={n} data-pop>{n}</span>)}
-        <span className={s.llvm} data-pop><Logo name="llvm" label="LLVM" />LLVM</span>
+        <span data-pop>RGB PIXELS</span>
+        <span data-pop>RESIZE · LETTERBOX</span>
+        <span className={s.hl} data-pop><Logo name="odin" label="Odin" />BRAILLE 2×4</span>
+        <span className={s.hl} data-pop><Logo name="zig" label="Zig" />HALF-BLOCK 1×2</span>
       </div>
       <div className={s.targets}>
-        <span data-pop>x86-64</span><span data-pop>aarch64</span>
+        <span data-pop>TERMINAL · 24-bit ANSI</span>
         <span data-pop><Logo name="webassembly" label="WebAssembly" />WASM</span>
+        <span data-pop><Logo name="react" label="React" />useBraille()</span>
       </div>
       <svg viewBox="0 0 1000 40" preserveAspectRatio="none"><path d="M0 20 H1000" pathLength={1} data-draw /></svg>
     </figure>
   );
 }
 
-/** Ame Linux の層（下から積む） */
+/** 毎日つかう机の層（下から積む） */
 export function Stack({ className }: { className?: string }) {
   const layers: [string, string, string][] = [
-    ['WONDERLAND', 'compositor · Zig + wlroots', 'red'],
-    ['USERLAND', 'Alpine-based · musl', 'paper'],
-    ['AME-INIT', 'PID 1 · written in Zig', 'yellow'],
+    ['SEORITSU', 'desktop shell · Zig / Odin / C / Wasm', 'red'],
+    ['KURAOKAMI', 'GPU terminal · Odin', 'yellow'],
+    ['RIVER', 'Wayland compositor', 'paper'],
+    ['DINIT', 'init · service manager', 'ame'],
+    ['MUSL', 'libc · BSD userland', 'paper'],
     ['LINUX 6.x', 'clang · BORE scheduler', 'ink'],
-    ['LIMINE', 'bootloader', 'ame'],
-    ['FIRMWARE', 'UEFI', 'paper'],
   ];
   return <ol className={cx(s.stack, className)} aria-hidden="true">{layers.map(([n, d, c]) => <li key={n} className={s[c]} data-layer><b>{n}</b><span>{d}</span></li>)}</ol>;
-}
-
-/** Wayland のやりとり */
-export function Sequence({ className }: { className?: string }) {
-  const msgs: [string, boolean][] = [
-    ['wl_compositor.create_surface', true], ['xdg_toplevel.configure(1280, 800)', false], ['wl_surface.attach(buffer)', true],
-    ['wl_surface.damage', true], ['wl_surface.commit', true], ['wl_callback.done', false],
-  ];
-  return (
-    <figure className={cx(s.panel, s.seq, className)} aria-hidden="true">
-      <div className={s.heads}><b>CLIENT</b><b>WONDERLAND</b></div>
-      <ol>{msgs.map(([m, right]) => <li key={m} className={right ? s.toR : s.toL} data-pop><span>{m}</span></li>)}</ol>
-    </figure>
-  );
 }
 
 /** 流れ続ける 16 進ダンプ（CSS アニメーション） */
@@ -234,4 +222,69 @@ export function HexDump({ className }: { className?: string }) {
 export function Ticker({ text, className, reverse }: { text: string; className?: string; reverse?: boolean }) {
   const line = Array.from({ length: 6 }, () => text).join('   /   ');
   return <div className={cx(s.ticker, reverse && s.reverse, className)} aria-hidden="true"><p><span>{line}</span><span>{line}</span></p></div>;
+}
+
+/** ひとつのことだけをする、小さなコマンドたち */
+export const TOOLS: [string, string][] = [
+  ['amaterasu', 'brightness'], ['ame-iwato', 'lock the screen'], ['ame-clip', 'clipboard'], ['ame-uzume', 'volume · Odin'],
+  ['ame-weather', 'weather · text / JSON'], ['ame-rec', 'record the screen'], ['ame-yatagarasu', 'fetch a URL'], ['ame-hamon', 'audio spectrum · Odin'],
+  ['ame-tajikara', 'power profile'], ['ame-lyrics', 'synced lyrics'], ['ame-keyring', 'secret service'], ['ame-config', 'check a config'],
+];
+
+export function Tools({ className }: { className?: string }) {
+  return (
+    <figure className={cx(s.tools, className)} aria-hidden="true">
+      <code className={s.pipe} data-type>$ ame-weather --json | jq -r .temp | xargs printf "%s °C\n"</code>
+      <ul>{TOOLS.map(([n, d]) => <li key={n} data-pop><b>{n}</b><span>{d}</span></li>)}</ul>
+    </figure>
+  );
+}
+
+/** CHERI のケイパビリティ（境界と権限を持ったポインタ） */
+export function Cheri({ className }: { className?: string }) {
+  const fields: [string, number, string][] = [['TAG', 0.6, 'red'], ['PERMS', 1.6, 'yellow'], ['OTYPE', 1, 'paper'], ['BOUNDS', 2.4, 'ame'], ['ADDRESS · 64', 4, 'paper']];
+  return (
+    <figure className={cx(s.panel, s.cheri, className)} aria-hidden="true">
+      <figcaption><Logo name="arm" label="Arm" className={s.armLogo} /><b>CHERI CAPABILITY</b><span>128 bits + 1 tag · Morello</span></figcaption>
+      <div className={s.cells}>{fields.map(([n, w, c]) => <span key={n} className={s[c]} style={{ flexGrow: w }} data-pop>{n}</span>)}</div>
+      <div className={s.mem}>
+        <i className={s.region} data-pop><em>base</em><em>top</em></i>
+        <i className={s.ptr} data-pop />
+        <i className={s.oob} data-pop>out of bounds → trap</i>
+      </div>
+    </figure>
+  );
+}
+
+/** モノリシックとマイクロカーネル */
+export function Kernels({ className }: { className?: string }) {
+  const svc = ['FS', 'DRIVERS', 'NET', 'VM'];
+  return (
+    <figure className={cx(s.panel, s.kernels, className)} aria-hidden="true">
+      <div>
+        <figcaption><b>MONOLITHIC</b></figcaption>
+        <div className={s.kSpace}>user space</div>
+        <div className={s.kBig} data-pop>{[...svc, 'IPC', 'SCHED'].map((x) => <span key={x}>{x}</span>)}</div>
+      </div>
+      <div>
+        <figcaption><b>MICROKERNEL</b></figcaption>
+        <div className={s.kServers}>{svc.map((x) => <span key={x} data-pop>{x}</span>)}</div>
+        <div className={s.kSmall} data-pop><span>IPC</span><span>SCHED</span></div>
+      </div>
+    </figure>
+  );
+}
+
+/** 学びの道のり */
+export function Path({ className }: { className?: string }) {
+  const steps: [string, string][] = [
+    ['Hosei Daini High School', 'a partner school of the University of Essex'],
+    ['SAK University', 'Computer Science'],
+    ['United Kingdom', 'CHERI C · Arm · microkernels'],
+  ];
+  return (
+    <ol className={cx(s.path, className)} aria-hidden="true">
+      {steps.map(([a, b], i) => <li key={a} data-pop><i>{String(i + 1).padStart(2, '0')}</i><b>{a}</b><span>{b}</span></li>)}
+    </ol>
+  );
 }

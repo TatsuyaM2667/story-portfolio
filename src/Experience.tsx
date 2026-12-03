@@ -5,12 +5,12 @@ import { S, COLORS, STAGE } from './world/state';
 import { ProjectCard } from './components/ProjectCard';
 import { projects, GITHUB_PROFILE, type Project } from './data/projects';
 import { reducedMotion } from './hooks/useReducedMotion';
-import { Logo, Circuit, Scope, Telemetry, Chirp, Packet, Gantt, Syscalls, Packages, Code, Pipeline, Stack, Sequence, HexDump, Ticker } from './Diagrams';
+import { Logo, Circuit, Scope, Telemetry, Chirp, Packet, Gantt, Syscalls, Packages, Code, Pipeline, Stack, HexDump, Ticker, Tools, Cheri, Kernels, Path } from './Diagrams';
 import s from './Experience.module.css';
 
 const World = lazy(() => import('./world/World'));
 
-const SCENES = 34; // タイムラインの長さ（単位）
+const SCENES = 38; // タイムラインの長さ（単位）
 const VH_PER_UNIT = 160;
 
 const P = Object.fromEntries(projects.map((p) => [p.id, p]));
@@ -33,36 +33,37 @@ const SHOT: Record<string, Shot> = {
 
 /** 上の黒帯に出す場面名（タイムラインの時刻 → 名前） */
 const CHAPTERS: [number, string][] = [
-  [0, '00 POST'], [1.45, '01 CORE'], [4.4, '— INDEX'], [5.5, '02 CIRCUIT'], [8.2, '03 HARDWARE'], [10.95, '04 RADIO'],
-  [13.55, '05 KERNEL'], [16.3, '06 SOURCE'], [18.9, '07 LANGUAGE'], [22.6, '08 DISTRIBUTION'], [25.7, '09 COMPOSITOR'],
-  [28.3, '10 NEXT'], [30.8, '— RECAP'], [32.7, '— CREDITS'],
+  [0, '00 POST'], [1.45, '01 CORE'], [4.4, '— INDEX'], [5.5, '02 CIRCUIT'], [8.12, '03 HARDWARE'], [10.95, '04 RADIO'],
+  [13.55, '05 KERNEL'], [16.3, '06 SOURCE'], [18.9, '07 LANGUAGE'], [22.6, '08 UNIX'], [25.62, '09 WEB'],
+  [28.25, '10 DESKTOP'], [31.0, '11 FUTURE'], [34.3, '— RECAP'], [36.2, '— CREDITS'],
 ];
 
 const POST = [
-  'AME-BIOS v0.9  (C) TATSUYA',
+  'TATSUYA-BIOS v1.0  (C) TATSUYA',
   'CPU   : 1 core, curious',
   'MEMORY TEST : ',
   'DETECTING DEVICES ... ESP32 / LoRa / CanSat',
-  'LOADING KERNEL ... linux 6.x (clang, BORE)',
+  'LOADING KERNEL ... linux / freebsd',
   'USERLAND ... zig / odin / rust',
-  'COMPOSITOR ... wonderland',
+  'WEB ... react / typescript / bun / wasm',
   'SCROLL TO BOOT',
 ];
 
 const LANGS = [
-  { k: 'zig', name: 'Zig', tag: 'No hidden control flow. comptime instead of macros.', bg: C.yellow },
-  { k: 'odin', name: 'Odin', tag: 'Data-oriented. The joy of programming, kept simple.', bg: C.ame },
-  { k: 'rust', name: 'Rust', tag: 'Memory safety without a garbage collector.', bg: C.red },
+  { k: 'zig', name: 'Zig', tag: 'No hidden control flow. comptime instead of macros.', jp: '隠れた制御フローがない言語。', bg: C.yellow },
+  { k: 'odin', name: 'Odin', tag: 'Data-oriented. The joy of programming, kept simple.', jp: 'データ指向。書く楽しさを、シンプルに。', bg: C.ame },
+  { k: 'rust', name: 'Rust', tag: 'Memory safety without a garbage collector.', jp: 'GC なしで、メモリ安全。', bg: C.red },
 ] as const;
 
 const BUILT_WITH: [string, string][] = [
-  ['c', 'C'], ['arduino', 'Arduino'], ['espressif', 'Espressif'], ['linux', 'Linux'], ['zig', 'Zig'], ['odin', 'Odin'],
-  ['rust', 'Rust'], ['llvm', 'LLVM'], ['webassembly', 'WebAssembly'], ['wayland', 'Wayland'], ['firefoxbrowser', 'Firefox'],
+  ['c', 'C'], ['arduino', 'Arduino'], ['espressif', 'Espressif'], ['linux', 'Linux'], ['archlinux', 'Arch Linux'], ['freebsd', 'FreeBSD'],
+  ['zig', 'Zig'], ['odin', 'Odin'], ['rust', 'Rust'], ['webassembly', 'WebAssembly'], ['react', 'React'], ['typescript', 'TypeScript'],
+  ['bun', 'Bun'], ['threedotjs', 'three.js'], ['wayland', 'Wayland'], ['arm', 'Arm'],
 ];
 
 const RECAP: [keyof typeof SHOT, string, number, string][] = [
   ['core', C.paper, 1, 'CORE'], ['pcb', C.ink, 1, 'CIRCUIT'], ['cansat', C.paper, 1, 'HARDWARE'], ['esp32', C.red, 0, 'RADIO'],
-  ['kernel', C.red, 1, 'KERNEL'], ['stream', C.ink, 1, 'SOURCE'], ['crt', C.red, 0, 'DISTRIBUTION'], ['windows', C.paper, 1, 'COMPOSITOR'], ['gather', C.ink, 1, 'NEXT'],
+  ['kernel', C.red, 1, 'KERNEL'], ['stream', C.ink, 1, 'SOURCE'], ['windows', C.paper, 1, 'WEB'], ['crt', C.red, 0, 'DESKTOP'], ['gather', C.ink, 1, 'FUTURE'],
 ];
 
 /* ---------- 形（決定的に生成） ---------- */
@@ -95,6 +96,12 @@ function confetti(n = 26) {
   const cols = [C.red, C.yellow, C.ame, C.paper, C.ink];
   return Array.from({ length: n }, (_, i) => ({ x: r() * 100, y: r() * 100, s: 1.5 + r() * 9, c: cols[i % cols.length] }));
 }
+
+const OSES = [
+  { k: 'archlinux', name: 'Arch Linux', tag: 'Assembled by hand. I learned what a system is made of.', jp: '自分で組んで、中身を知った。', bg: C.ame },
+  { k: 'chimeralinux.png', name: 'Chimera Linux', tag: 'musl, dinit, a BSD userland. It could be smaller.', jp: 'もっと小さくできると知った。', bg: C.paper },
+  { k: 'freebsd', name: 'FreeBSD', tag: 'A whole system, kept in one tree.', jp: 'ひとつの木で育つ、ひとつのシステム。', bg: C.red },
+] as const;
 
 const GLYPHS = '01#%&$@<>/=+*ABCDEF';
 const $ = (k: string) => `[data-slot="${k}"]`;
@@ -204,6 +211,7 @@ export function Experience() {
 
       // 初期状態
       gsap.set(q('[data-wipe] i'), { xPercent: -130 });
+      gsap.set(q(`${$('os-rail')} li`), { attr: { 'data-on': 0 } });
       Object.assign(S.cam, { x: 0, y: 3, z: 17, tx: 0, ty: 3, tz: 0, fov: 40, roll: 0 });
       Object.assign(S.fog, { near: 30, far: 60 });
       Object.assign(S, { style: 1, floor: 0, spin: 0, pop: 0, reach: 0, speed: 0, boot: 0, tile: 0, gather: 0, wire: 0, pulse: 0, shake: 0, glitch: 0, rgb: 0, pixel: 1 });
@@ -280,21 +288,12 @@ export function Experience() {
       hide($('circuit'), 8.05);
       shutter(8.05);
 
-      /* ===== COUNTDOWN → 03 HARDWARE ===== */
-      under(8.12, C.ink);
-      shot(8.12, 'void');
-      show($('count'), 8.15, 0.01);
-      q(`${$('count')} > *`).forEach((_: Element, i: number) => {
-        tl.fromTo(q(`${$('count')} > *:nth-child(${i + 1})`), { autoAlpha: 0, scale: 2 }, { autoAlpha: 1, scale: 1, duration: 0.04, ease: 'expo.out' }, 8.18 + i * 0.1);
-        if (i < 3) tl.set(q(`${$('count')} > *:nth-child(${i + 1})`), { autoAlpha: 0 }, 8.27 + i * 0.1);
-      });
-      fx(8.48, 'shake', 1.5, 0.2);
-      hide($('count'), 8.58, 0.02);
-      flash(8.6, C.paper);
-      under(8.6, C.paper);
-      shot(8.6, 'cansat');
-      punch(8.6, 40);
-      cam(8.6, 2.3, { x: 1.2, y: 1.1, z: -61.8, tx: -0.2, ty: 2.6 });
+      /* ===== 03 HARDWARE — 空き缶の衛星 ===== */
+      flash(8.15, C.paper);
+      under(8.15, C.paper);
+      shot(8.15, 'cansat');
+      punch(8.15, 40);
+      cam(8.15, 2.7, { x: 1.2, y: 1.1, z: -61.8, tx: -0.2, ty: 2.6 });
       show($('target'), 8.7, 0.15, { scale: 2 });
       head('hw-h', 8.75, 9.7);
       show($('telemetry'), 8.8, 0.12, { x: 40 });
@@ -397,50 +396,62 @@ export function Experience() {
       tl.fromTo(q(`${$('kaleido')} > *`), { autoAlpha: 0, scale: 0 }, { autoAlpha: 1, scale: 1, duration: 0.05, stagger: { each: 0.02, grid: [3, 3], from: 'center' }, ease: 'back.out(2)' }, 21.15);
       strobe(21.35, 4, 0.03);
       hide($('kaleido'), 21.52, 0.02);
-      show($('nagi-title'), 21.55, 0.02);
-      scramble(`${$('nagi-title')} [data-scr]`, 21.55, 0.3);
+      show($('pix-title'), 21.55, 0.02);
+      scramble(`${$('pix-title')} [data-scr]`, 21.55, 0.3);
       show($('pipeline'), 21.6, 0.02);
       pop(`${$('pipeline')} [data-pop]`, 21.6, 0.05);
       draw(`${$('pipeline')} [data-draw]`, 21.6, 0.4);
       show($('lang-box'), 21.95, 0.15, { y: 30 });
-      hide($('nagi-title'), 22.5);
+      hide($('pix-title'), 22.5);
       hide($('pipeline'), 22.5);
       hide($('lang-box'), 22.5);
 
-      /* ===== 08 DISTRIBUTION — CRT が起動する → Ame. と、積み上げた層 ===== */
-      flash(22.58, C.red);
-      under(22.6, C.red);
-      set(22.6, { style: 0 });
-      shot(22.6, 'crt');
-      cam(22.6, 1.0, { x: -0.3, y: 2.6, z: -374.2 });
-      val(22.65, 0.85, { boot: 1 });
-      show($('crt-label'), 22.65, 0.02);
-      type(`${$('crt-label')} span`, 22.66, 0.3);
-      hide($('crt-label'), 23.5);
-      fx(23.5, 'glitch', 1.2, 0.12);
-      flash(23.6, C.ame);
-      show($('ame'), 23.62, 0.02);
-      tl.fromTo(q('[data-ame-dots] i'), { scale: 0 }, { scale: 1, duration: 0.15, stagger: 0.008, ease: 'back.out(3)' }, 23.65);
-      show($('ame-title'), 23.65, 0.15, { scale: 1.5 });
-      show($('stack'), 24.1, 0.01);
-      tl.fromTo(q('[data-layer]'), { autoAlpha: 0, yPercent: 80 }, { autoAlpha: 1, yPercent: 0, duration: 0.08, stagger: { each: 0.08, from: 'end' }, ease: 'expo.out' }, 24.1);
-      show($('ame-box'), 24.75, 0.15, { y: 30 });
-      tl.fromTo(q($('ame')), { clipPath: 'inset(0% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 100%)', duration: 0.12, ease: 'power3.in' }, 25.6);
+      /* ===== 08 UNIX — Arch → Chimera → FreeBSD。ひとつのことを、うまく ===== */
+      flash(22.58, C.paper);
+      set(22.6, { style: 1 });
+      shot(22.6, 'void');
+      show($('os-rail'), 22.6, 0.01);
+      OSES.forEach((o, i) => {
+        const t0 = 22.6 + i * 0.42, sel = $(`os-${i}`);
+        under(t0, o.bg, 0.01);
+        if (i) fx(t0, 'glitch', 0.8, 0.12);
+        strobe(t0, 2, 0.02);
+        tl.set(q(`${$('os-rail')} li:nth-child(${i + 1})`), { attr: { 'data-on': 1 } }, t0);
+        show(sel, t0, 0.01);
+        tl.fromTo(q(`${sel} [data-mark]`), { scale: 2.2, rotate: 8 }, { scale: 1, rotate: 0, duration: 0.1, ease: 'expo.out' }, t0);
+        tl.fromTo(q(`${sel} [data-ltext] > *`), { autoAlpha: 0, x: 60 }, { autoAlpha: 1, x: 0, duration: 0.08, stagger: 0.04, ease: 'power3.out' }, t0 + 0.06);
+        hide(sel, t0 + 0.4, 0.02);
+      });
+      hide($('os-rail'), 23.85, 0.02);
+      under(23.88, C.ink, 0.01);
+      head('unix-h', 23.9, 24.75);
+      show($('mcilroy'), 24.15, 0.1);
+      hide($('mcilroy'), 24.72);
+      strobe(24.75, 2, 0.02);
+      under(24.78, C.yellow, 0.01);
+      show($('cmds'), 24.8, 0.02);
+      type(`${$('cmds')} [data-type]`, 24.82, 0.3);
+      pop(`${$('cmds')} [data-pop]`, 24.9, 0.025);
+      show($('unix-box'), 25.0, 0.12, { y: 30 });
+      hide($('cmds'), 25.55);
+      hide($('unix-box'), 25.55);
 
-      /* ===== 09 COMPOSITOR — 散らばった窓が並び直す ===== */
-      under(25.7, C.paper);
-      set(25.7, { style: 1 });
-      shot(25.7, 'windows');
-      cam(25.7, 2.3, { y: 3.4, z: -438 });
-      val(25.75, 0.9, { tile: 1 }, 'power2.inOut');
-      show($('wl-title'), 25.75, 0.02);
-      scramble(`${$('wl-title')} [data-scr]`, 25.75, 0.35);
-      show($('seq'), 26.4, 0.1, { x: 40 });
-      pop(`${$('seq')} [data-pop]`, 26.45, 0.1);
-      show($('wl-box'), 26.9, 0.15, { y: 30 });
-      hide($('wl-title'), 27.95);
-      hide($('seq'), 27.95);
-      hide($('wl-box'), 27.95);
+      /* ===== 09 WEB — 散らばった窓が並び直す。いま見ているこのページも ===== */
+      under(25.62, C.paper, 0.01);
+      shot(25.62, 'windows');
+      punch(25.62, 46);
+      cam(25.62, 2.4, { y: 3.4, z: -438 });
+      val(25.65, 0.9, { tile: 1 }, 'power2.inOut');
+      show($('web-title'), 25.65, 0.02);
+      scramble(`${$('web-title')} [data-scr]`, 25.65, 0.35);
+      pop(`${$('web-title')} i`, 25.72, 0.06);
+      show($('web-code'), 26.15, 0.1, { x: 40 });
+      type(`${$('web-code')} [data-type]`, 26.2, 0.5);
+      hide($('web-title'), 26.78);
+      hide($('web-code'), 26.78);
+      head('web-h', 26.82, 27.55);
+      show($('web-box'), 27.0, 0.15, { y: 30 });
+      hide($('web-box'), 27.95);
       // ホイップパン（素早く横に振ってぼかす）
       cam(28.0, 0.2, { tx: 14 }, 'power4.in');
       focus(28.0, 0.2, 10);
@@ -448,22 +459,50 @@ export function Experience() {
       flash(28.22, C.paper);
       focus(28.24, 0.02, 0);
 
-      /* ===== 10 NEXT — 黒地を、人が歩いて集まってくる ===== */
-      under(28.25, C.ink);
-      shot(28.25, 'gather');
-      cam(28.25, 2.4, { x: 0, y: 3.2, z: -503 });
-      val(28.3, 1.9, { gather: 1 });
-      slam('slam-next', 28.4, 0.07, 28.95);
-      show($('ff'), 29.0, 0.12, { scale: 0.5, rotate: -30 });
-      head('next-h', 29.0, 29.9);
-      hide($('ff'), 29.9);
-      show($('next-box'), 29.75, 0.15, { y: 30 });
-      hide($('next-box'), 30.6);
+      /* ===== 10 DESKTOP — CRT が起動する → Seoritsu. と、毎日の机の層 ===== */
+      under(28.25, C.red);
+      set(28.25, { style: 0 });
+      shot(28.25, 'crt');
+      cam(28.25, 1.0, { x: -0.3, y: 2.6, z: -374.2 });
+      val(28.3, 0.85, { boot: 1 });
+      show($('crt-label'), 28.3, 0.02);
+      type(`${$('crt-label')} span`, 28.31, 0.3);
+      hide($('crt-label'), 29.15);
+      fx(29.15, 'glitch', 1.2, 0.12);
+      flash(29.25, C.ame);
+      show($('desk'), 29.27, 0.02);
+      tl.fromTo(q('[data-desk-dots] i'), { scale: 0 }, { scale: 1, duration: 0.15, stagger: 0.008, ease: 'back.out(3)' }, 29.3);
+      show($('desk-title'), 29.3, 0.15, { scale: 1.5 });
+      show($('stack'), 29.7, 0.01);
+      tl.fromTo(q('[data-layer]'), { autoAlpha: 0, yPercent: 80 }, { autoAlpha: 1, yPercent: 0, duration: 0.08, stagger: { each: 0.08, from: 'end' }, ease: 'expo.out' }, 29.7);
+      show($('desk-box'), 30.2, 0.15, { y: 30 });
+      tl.fromTo(q($('desk')), { clipPath: 'inset(0% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 100%)', duration: 0.12, ease: 'power3.in' }, 30.88);
+
+      /* ===== 11 FUTURE — 黒地を、人が歩いて集まってくる。次は英国で ===== */
+      under(31.0, C.ink);
+      set(31.0, { style: 1 });
+      shot(31.0, 'gather');
+      cam(31.0, 3.1, { x: 0, y: 3.2, z: -503 });
+      val(31.05, 2.3, { gather: 1 });
+      slam('slam-next', 31.1, 0.07, 31.6);
+      head('future-h', 31.65, 32.55);
+      show($('path'), 31.75, 0.02);
+      pop(`${$('path')} [data-pop]`, 31.8, 0.14);
+      hide($('path'), 32.55);
+      fx(32.58, 'rgb', 1, 0.2);
+      show($('cheri'), 32.6, 0.1, { x: -40 });
+      pop(`${$('cheri')} [data-pop]`, 32.65, 0.06);
+      show($('kernels'), 32.8, 0.1, { x: 40 });
+      pop(`${$('kernels')} [data-pop]`, 32.85, 0.06);
+      show($('future-box'), 33.1, 0.15, { y: 30 });
+      hide($('cheri'), 34.1);
+      hide($('kernels'), 34.1);
+      hide($('future-box'), 34.15);
 
       /* ===== RECAP — 全場面を素早く切り返す ===== */
-      show($('recap'), 30.8, 0.01);
+      show($('recap'), 34.3, 0.01);
       RECAP.forEach(([k, bg, style], i) => {
-        const t0 = 30.8 + i * 0.13;
+        const t0 = 34.3 + i * 0.13;
         shot(t0, k);
         under(t0, bg, 0.005);
         set(t0, { style });
@@ -472,15 +511,15 @@ export function Experience() {
         punch(t0, SHOT[k].fov);
         if (i % 3 === 2) strobe(t0 + 0.06, 2, 0.02);
       });
-      fx(30.8, 'glitch', 0.6, 1.2);
-      hide($('recap'), 32.0, 0.01);
-      shot(32.0, 'void');
-      under(32.0, C.ink, 0.005);
-      head('final-h', 32.05, 32.65);
+      fx(34.3, 'glitch', 0.6, 1.2);
+      hide($('recap'), 35.5, 0.01);
+      shot(35.5, 'void');
+      under(35.5, C.ink, 0.005);
+      head('final-h', 35.55, 36.15);
 
       /* ===== CREDITS ===== */
-      show($('credits'), 32.7, 0.05);
-      tl.fromTo(q('[data-roll]'), { yPercent: 25 }, { yPercent: -100, duration: 1.25, ease: 'none' }, 32.72);
+      show($('credits'), 36.2, 0.05);
+      tl.fromTo(q('[data-roll]'), { yPercent: 25 }, { yPercent: -100, duration: 1.7, ease: 'none' }, 36.22);
       tl.set({}, {}, SCENES);
 
       // 黒帯の計器表示（場面名・番地・タイムコード・進み具合）
@@ -529,12 +568,12 @@ export function Experience() {
         </ol>
         <h1 className={s.logo} data-logo>
           <span className={s.glitch} data-text="TATSU" data-logo-a>TATSU</span><span className={s.glitch} data-text="YA" data-logo-b>YA</span>
-          <small>BUILD FROM SCRATCH — UNDERSTAND DEEPER</small>
+          <small>BUILD FROM SCRATCH — 作って、理解する。</small>
         </h1>
         <p className={s.hint} data-hint>SCROLL ↓</p>
 
         {/* 01 CORE */}
-        <Head k="core-h" lines={['From metal', 'to the', 'window.']} />
+        <Head k="core-h" lines={['From metal', 'to the', 'window.']} jp="金属から、窓まで。" />
         <p className={s.sub} data-slot="core-sub"><span>Every layer, built by hand — then taken apart to see why it works.</span></p>
         <p className={s.slam} data-slot="slam-build" aria-label="Build">{[...'BUILD'].map((c, i) => <span key={i}>{c}</span>)}</p>
         <p className={`${s.slam} ${s.slamRed} ${s.slamSmall}`} data-slot="slam-under" aria-label="Understand">{[...'UNDERSTAND'].map((c, i) => <span key={i}>{c}</span>)}</p>
@@ -546,16 +585,16 @@ export function Experience() {
         {/* INDEX */}
         <div className={s.menu} data-slot="menu" aria-hidden="true">
           <ol className={s.toc}>
-            {['02 CIRCUIT', '03 HARDWARE', '04 RADIO', '05 KERNEL', '06 SOURCE', '07 LANGUAGE', '08 DISTRIBUTION', '09 COMPOSITOR', '10 NEXT'].map((l) => <li key={l}>{l}</li>)}
+            {['02 CIRCUIT', '03 HARDWARE', '04 RADIO', '05 KERNEL', '06 SOURCE', '07 LANGUAGE', '08 UNIX', '09 WEB', '10 DESKTOP', '11 FUTURE'].map((l) => <li key={l}>{l}</li>)}
           </ol>
           <Shape k="ring" n="02" label="CIRCUIT" />
           <Shape k="minus" n="04" label="RADIO" />
           <Shape k="plus" n="05" label="KERNEL" />
-          <Shape k="diamond" n="06+" label="SOURCE → NEXT" />
+          <Shape k="diamond" n="06+" label="SOURCE → FUTURE" />
         </div>
 
         {/* 02 CIRCUIT */}
-        <Head k="pcb-h" lines={['Every program', 'ends as current', 'on copper.']} paper />
+        <Head k="pcb-h" lines={['Every program', 'ends as current', 'on copper.']} jp="プログラムは最後、銅の上の電流になる。" paper />
         <div className={s.pins} data-slot="pins" aria-hidden="true">
           <span style={{ left: '18%', top: '30%' }}>VCC 3V3</span><span style={{ left: '70%', top: '26%' }}>GND</span>
           <span style={{ left: '24%', top: '62%' }}>GPIO21 · SDA</span><span style={{ left: '66%', top: '58%' }}>GPIO22 · SCL</span>
@@ -565,25 +604,24 @@ export function Experience() {
         <div className={s.tools} data-slot="tools" aria-label="Toolchain">
           <span><Logo name="c" label="C" />C</span><span><Logo name="arduino" label="Arduino" />Arduino</span><span><Logo name="espressif" label="Espressif" />ESP-IDF</span>
         </div>
-        <Box slot="pcb-box" k="02 / CIRCUIT" title="Learned from the pins up." dark>
-          Microcontrollers, sensors and buses. Before any OS, there is a clock line and a data line — and someone has to read them.
+        <Box slot="pcb-box" k="02 / EMBEDDED" title="Learned from the pins up." jp="OS の前に、クロックとデータの線がある。" dark>
+          ESP32, Arduino, I²C sensors, nRF24L01, ESP-NOW, LoRa. Before any OS there is a clock line and a data line — and someone has to read them.
+          <Chips ids={['esp32-i2c']} />
         </Box>
-
-        {/* COUNTDOWN */}
-        <div className={s.count} data-slot="count" aria-hidden="true"><b>3</b><b>2</b><b>1</b><b className={s.deploy}>DEPLOY</b></div>
 
         {/* 03 HARDWARE */}
         <div className={s.target} data-slot="target" aria-hidden="true"><i /><span>TARGET / CANSAT<br />DESCENT · PARACHUTE</span></div>
-        <Head k="hw-h" lines={['A satellite', 'the size of', 'a soda can.']} />
+        <Head k="hw-h" lines={['A satellite', 'the size of', 'a soda can.']} jp="空き缶サイズの、衛星。" />
         <div className={s.pTR} data-slot="telemetry"><Telemetry /></div>
-        <Box slot="hw-box" k="03 / HARDWARE" title="Dropped from the sky. Lands on its own." right>
+        <Box slot="hw-box" k="03 / HARDWARE" title="Dropped from the sky. Lands on its own." jp="宇宙甲子園 CanSat 部門 全国準優勝。" right>
           My first build: a microcontroller, sensors and a battery packed into a can, released from altitude to come down and report back.<br />
           <b>National runner-up — Space Koshien, CanSat division.</b>
+          <Chips ids={['cansat']} />
         </Box>
 
         {/* 04 RADIO */}
         <div className={s.waves} data-slot="waves" aria-hidden="true"><i /><i /><i /><i /></div>
-        <Head k="radio-h" lines={['Reaching', 'for the air.']} paper />
+        <Head k="radio-h" lines={['Reaching', 'for the air.']} jp="電波に、手を伸ばす。" paper />
         <div className={s.pTR} data-slot="chirp"><Chirp /></div>
         <div className={s.pMid} data-slot="packet"><Packet /></div>
         <Box slot="radio-box" k="04 / RADIO" title="Small boards, talking.">
@@ -601,14 +639,14 @@ export function Experience() {
         <div className={s.tux} data-slot="tux"><Logo name="linux" label="Linux" /></div>
         <div className={s.pTL} data-slot="gantt"><Gantt /></div>
         <div className={s.pTR} data-slot="syscalls"><Syscalls /></div>
-        <Box slot="kernel-box" k="05 / KERNEL" title="The insides of what runs everything." dark>
-          Schedulers, memory, interrupts — it was all happening inside Linux. I moved from using it to rebuilding it: clang, the BORE scheduler, my own config.
+        <Box slot="kernel-box" k="05 / KERNEL" title="The insides of what runs everything." jp="使う側から、つくる側へ。" dark>
+          Schedulers, memory, interrupts — first on microcontrollers (NuttX, a toy OS in Rust), then inside Linux itself: clang, the BORE scheduler, my own config.
         </Box>
 
         {/* 06 SOURCE */}
         <h2 className={`${s.srcTitle} ${s.glitch}`} data-slot="src-title" data-text="LINUX FROM SCRATCH"><span data-scr>LINUX FROM SCRATCH</span></h2>
         <div className={s.pTR} data-slot="pkgs"><Packages /></div>
-        <Box slot="src-box" k="06 / SOURCE" title="From source, one package at a time." dark>
+        <Box slot="src-box" k="06 / SOURCE" title="From source, one package at a time." jp="ソースから、一つずつ。" dark>
           The toolchain, the libraries, the kernel — stacked by hand until it booted.
           <span className={s.counter}>PKG <b data-counter>000</b> / 094</span>
           <Chips ids={['lfs']} />
@@ -620,7 +658,7 @@ export function Experience() {
             <div className={s.langMark} data-mark><Logo name={l.k} label={`${l.name} logo`} className={s.langLogo} /></div>
             <div className={s.langText} data-ltext>
               <h3>{l.name}</h3>
-              <p>{l.tag}</p>
+              <p>{l.tag}<small>{l.jp}</small></p>
               <Code lang={l.k} />
             </div>
           </section>
@@ -631,46 +669,79 @@ export function Experience() {
             return <div key={i} style={{ background: [C.yellow, C.ink, C.ame, C.red, C.paper][i % 5] }}><Logo name={l.k} label="" /></div>;
           })}
         </div>
-        <h2 className={`${s.nagiTitle} ${s.glitch}`} data-slot="nagi-title" data-text="NAGISCRIPT"><span data-scr>NAGISCRIPT</span></h2>
+        <h2 className={`${s.pixTitle} ${s.glitch}`} data-slot="pix-title" data-text="PIXELS → TEXT"><span data-scr>PIXELS → TEXT</span></h2>
         <div className={s.pPipe} data-slot="pipeline"><Pipeline /></div>
-        <Box slot="lang-box" k="07 / LANGUAGE" title="Then, the language itself." right dark>
-          After learning Zig, Odin and Rust, I started writing my own — on LLVM, built to talk to all of them.
-          <Chips ids={['nagiscript', 'terminal-pixel-animation']} />
+        <Box slot="lang-box" k="07 / LANGUAGE" title="Three languages, one renderer." jp="同じ画素を、ターミナルにもブラウザにも。" right dark>
+          Braille in Odin, half-blocks in Zig, glue in Rust — and the same code compiled to WebAssembly so React can draw it in a browser.
+          <Chips ids={['terminal-pixel-animation']} />
         </Box>
 
-        {/* 08 DISTRIBUTION */}
-        <p className={s.crtLabel} data-slot="crt-label"><span>BOOTING ame-linux …</span></p>
-        <section className={s.ame} data-slot="ame" aria-label="Ame Linux">
-          <div className={s.ameDots} data-ame-dots aria-hidden="true">
+        {/* 08 UNIX */}
+        <ol className={s.osRail} data-slot="os-rail" aria-hidden="true">{OSES.map((o) => <li key={o.k}>{o.name}</li>)}</ol>
+        {OSES.map((o, i) => (
+          <section key={o.k} className={`${s.lang} ${s.os} ${i === 2 ? s.osRed : ''}`} data-slot={`os-${i}`} aria-label={o.name}>
+            <div className={s.langMark} data-mark><Logo name={o.k} label={`${o.name} logo`} className={i === 1 ? s.osWide : s.langLogo} /></div>
+            <div className={s.langText} data-ltext>
+              <span className={s.osNo}>{String(i + 1).padStart(2, '0')} / 03</span>
+              <h3>{o.name}</h3>
+              <p>{o.tag}<small>{o.jp}</small></p>
+            </div>
+          </section>
+        ))}
+        <Head k="unix-h" lines={['Do one thing', 'and do it well.']} jp="ひとつのことを、うまくやる。" paper center />
+        <p className={s.mcilroy} data-slot="mcilroy">— Doug McIlroy, the Unix philosophy</p>
+        <div className={s.pTL} data-slot="cmds"><Tools /></div>
+        <Box slot="unix-box" k="08 / UNIX" title="Small tools that talk in text." jp="小さく、組み合わせられて、文字で話す道具を。" right>
+          Arch taught me how a system is assembled. Chimera — musl, dinit, a BSD userland — showed me it could be smaller. FreeBSD showed me a whole system kept in one tree. So I write my desktop as small commands that each do one thing.
+          <Chips ids={['chimera-river', 'music-tui-bsd']} />
+        </Box>
+
+        {/* 09 WEB */}
+        <h2 className={`${s.wlTitle} ${s.glitch}`} data-slot="web-title" data-text="THE WEB">
+          <span data-scr>THE WEB</span>
+          <span className={s.webLogos}>{[['react', 'React'], ['typescript', 'TypeScript'], ['bun', 'Bun'], ['webassembly', 'WebAssembly'], ['webgpu', 'WebGPU']].map(([k, n]) => <Logo key={k} name={k} label={n} className={s.webLogo} />)}</span>
+        </h2>
+        <pre className={`${s.pTR} ${s.webCode}`} data-slot="web-code" aria-hidden="true"><code data-type>{`// bun create vite · React + TypeScript
+export function Scene() {
+  const wasm = useWasm('/physics.wasm');
+  useFrame(() => wasm.step(S.time));
+  return <Canvas>{/* … */}</Canvas>;
+}`}</code></pre>
+        <Head k="web-h" lines={['You are', 'looking at it.']} jp="いま見ているこのページも、そう。" />
+        <Box slot="web-box" k="09 / WEB" title="Low-level by heart, web by trade." jp="低いところが本業。でもウェブも書く。" right>
+          React, TypeScript and Bun on the front; Rust and AssemblyScript compiled to WebAssembly where speed matters; WebGPU and three.js for 3D. This page is React + TypeScript, built with Bun.
+          <Chips ids={['jockey-road', '47kokushi-wasm', 'kasumi']} />
+        </Box>
+
+        {/* 10 DESKTOP */}
+        <p className={s.crtLabel} data-slot="crt-label"><span>BOOTING chimera …</span></p>
+        <section className={s.desk} data-slot="desk" aria-label="Desktop">
+          <div className={s.deskDots} data-desk-dots aria-hidden="true">
             {dots.map((d, i) => <i key={i} style={{ left: `${d.x}%`, top: `${d.y}%`, width: `${d.s}vmin`, height: `${d.s}vmin`, background: d.c }} />)}
           </div>
-          <h2 className={s.ameTitle} data-slot="ame-title"><small>08 / DISTRIBUTION — every layer, given one name.</small>Ame.</h2>
+          <h2 className={s.deskTitle} data-slot="desk-title"><small>10 / DESKTOP — 毎日さわる窓を、自分で。</small>Seoritsu.</h2>
           <div className={s.stackWrap} data-slot="stack"><Stack /></div>
-          <Box slot="ame-box" k="AME LINUX" title="Boots into a Zig PID 1."><Chips ids={['ame-build']} /></Box>
+          <Box slot="desk-box" k="10 / DESKTOP" title="The windows I touch every day.">
+            A glass desktop shell on River and a GPU terminal, both written from scratch.
+            <Chips ids={['seoritsu', 'kuraokami', 'wonderland']} />
+          </Box>
         </section>
 
-        {/* 09 COMPOSITOR */}
-        <h2 className={`${s.wlTitle} ${s.glitch}`} data-slot="wl-title" data-text="WONDERLAND"><Logo name="wayland" label="Wayland" className={s.wlLogo} /><span data-scr>WONDERLAND</span></h2>
-        <div className={s.pTR} data-slot="seq"><Sequence /></div>
-        <Box slot="wl-box" k="09 / COMPOSITOR" title="Rearranging the windows.">
-          A Wayland compositor of my own, and the wallpaper daemon that sits behind it.
-          <Chips ids={['wonderland', 'wonderland-bg']} />
-        </Box>
-
-        {/* 10 NEXT */}
+        {/* 11 FUTURE */}
         <p className={`${s.slam} ${s.slamPaper}`} data-slot="slam-next" aria-label="Next">{[...'NEXT.'].map((c, i) => <span key={i}>{c}</span>)}</p>
-        <div className={s.ff} data-slot="ff"><Logo name="firefoxbrowser" label="Firefox" /></div>
-        <Head k="next-h" lines={['A browser', 'that remembers.']} paper right />
-        <Box slot="next-box" k="10 / NEXT" title="A place to gather." right dark>
-          The next layer is the browser — one that remembers, belongs to you, and bends to you.
-          <Chips ids={['kasumi']} />
+        <Head k="future-h" lines={['Next:', 'the United', 'Kingdom.']} jp="次は、英国で。" paper />
+        <div className={s.pathWrap} data-slot="path"><Path /></div>
+        <div className={s.pTL} data-slot="cheri"><Cheri /></div>
+        <div className={s.pTR} data-slot="kernels"><Kernels /></div>
+        <Box slot="future-box" k="11 / FUTURE" title="Memory safety, down in the hardware." jp="ハードウェアの深さで、メモリ安全を。" dark>
+          From Hosei Daini High School — a partner school of the University of Essex — to SAK University, and next to research in the UK: CHERI C, where pointers carry their own bounds; Arm; and microkernels that keep the trusted core small. The same question as always: what is really happening underneath?
         </Box>
 
         {/* RECAP */}
         <div className={s.recap} data-slot="recap" aria-hidden="true">
           {RECAP.map(([, , , n], i) => <p key={n}><b>{String(i + 1).padStart(2, '0')}</b>{n}</p>)}
         </div>
-        <Head k="final-h" lines={['Build from scratch.', 'Understand deeper.']} paper center />
+        <Head k="final-h" lines={['Build from scratch.', 'Understand deeper.']} jp="作って、理解する。" paper center />
 
         {/* CREDITS */}
         <section className={s.credits} data-slot="credits" aria-label="Credits">
@@ -722,10 +793,11 @@ export function Experience() {
 }
 
 /** 行ごとにマスクで出る見出し */
-function Head({ k, lines, paper, right, center }: { k: string; lines: string[]; paper?: boolean; right?: boolean; center?: boolean }) {
+function Head({ k, lines, jp, paper, right, center }: { k: string; lines: string[]; jp?: string; paper?: boolean; right?: boolean; center?: boolean }) {
   return (
     <h2 className={`${s.head} ${paper ? s.headPaper : ''} ${right ? s.headR : ''} ${center ? s.headC : ''}`} data-slot={k}>
       {lines.map((l) => <span key={l}><i>{l}</i></span>)}
+      {jp && <span className={s.jpLine} lang="ja"><i>{jp}</i></span>}
     </h2>
   );
 }
@@ -745,11 +817,12 @@ function Shape({ k, n, label }: { k: 'ring' | 'minus' | 'plus' | 'diamond'; n: s
 }
 
 /** 注釈ボックス。中身が多くても画面からはみ出さない（中でスクロール） */
-function Box({ slot, k, title, children, right, dark }: { slot: string; k: string; title: string; children: React.ReactNode; right?: boolean; dark?: boolean }) {
+function Box({ slot, k, title, jp, children, right, dark }: { slot: string; k: string; title: string; jp?: string; children: React.ReactNode; right?: boolean; dark?: boolean }) {
   return (
     <aside className={`${s.box} ${right ? s.right : ''} ${dark ? s.dark : ''}`} data-slot={slot}>
       <span className={s.boxNo}>{k}</span>
       <h2 className={s.boxTitle}>{title}</h2>
+      {jp && <p className={s.boxJp} lang="ja">{jp}</p>}
       <div className={s.boxBody}>{children}</div>
     </aside>
   );

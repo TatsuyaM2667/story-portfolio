@@ -57,6 +57,13 @@
 .headC { left: 0; right: 0; top: 50%; translate: 0 -50%; text-align: center; font-size: clamp(34px, 7vw, 120px); }
 .sub { position: absolute; left: var(--side); bottom: calc(var(--barh) + 4vh); max-width: min(520px, 80vw); font: 600 clamp(11px, 1.1vw, 14px)/1.6 var(--font-mono); letter-spacing: .08em; color: var(--paper); background: var(--ink); padding: 8px 12px; }
 
+/* ---------- 日本語の行 ---------- */
+.head span.jpLine { margin-top: .25em; }
+.head span.jpLine i { font: 800 clamp(15px, 1.9vw, 28px)/1.4 var(--font-head); letter-spacing: .12em; text-transform: none; color: inherit; -webkit-text-stroke: 0; }
+.headPaper span.jpLine i { color: var(--paper); }
+.boxJp { margin: -2px 0 8px; font: 700 13px/1.5 var(--font-head); letter-spacing: .06em; color: var(--red); }
+.langText p small { display: block; margin-top: 6px; font: 800 clamp(13px, 1.4vw, 19px)/1.5 var(--font-head); letter-spacing: .08em; }
+
 /* ---------- 叩きつける文字 ---------- */
 .slam { position: absolute; inset: var(--barh) 0; display: flex; align-items: center; justify-content: space-between; padding: 0 4vw; margin: 0; font: 900 clamp(80px, 19vw, 330px)/1 var(--font-display); color: var(--ink); }
 .slam span { display: block; }
@@ -97,10 +104,6 @@
 .tools span { display: grid; justify-items: center; gap: 10px; padding: 18px 20px; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); box-shadow: 6px 6px 0 var(--red); font: 700 12px/1 var(--font-mono); letter-spacing: .2em; }
 .tools span > i { width: clamp(40px, 6vw, 84px); height: clamp(40px, 6vw, 84px); }
 
-/* ---------- COUNTDOWN ---------- */
-.count { position: absolute; inset: 0; display: grid; place-items: center; color: var(--paper); }
-.count b { grid-area: 1 / 1; font: 900 clamp(160px, 40vw, 520px)/1 var(--font-display); }
-.count .deploy { color: var(--red); font-size: clamp(60px, 14vw, 240px); }
 
 /* ---------- 03 照準 ---------- */
 .target { position: absolute; left: 50%; top: 44%; width: min(30vh, 40vw); aspect-ratio: 1; translate: -50% -50%; }
@@ -147,15 +150,31 @@
 .kaleido > div { display: grid; place-items: center; color: var(--paper); }
 .kaleido > div:nth-child(5n + 5) { color: var(--ink); }
 .kaleido i { width: 46%; height: 60%; }
-.nagiTitle { position: absolute; left: 0; right: 0; top: calc(var(--barh) + 4vh); margin: 0; text-align: center; color: var(--paper); font: 900 clamp(44px, 9vw, 150px)/1 var(--font-display); }
+.pixTitle { position: absolute; left: 0; right: 0; top: calc(var(--barh) + 4vh); margin: 0; text-align: center; color: var(--paper); font: 900 clamp(44px, 9vw, 150px)/1 var(--font-display); }
 
-/* ---------- 08 DISTRIBUTION ---------- */
+/* ---------- 08 UNIX ---------- */
+.osRail { position: absolute; left: var(--side); right: var(--side); top: calc(var(--barh) + 3vh); display: flex; gap: 0; list-style: none; padding: 0; margin: 0; z-index: 1; }
+.osRail li { flex: 1; padding-top: 12px; border-top: 3px solid rgba(11, 11, 13, .25); font: 700 11px/1 var(--font-mono); letter-spacing: .2em; color: rgba(11, 11, 13, .45); }
+.osRail li[data-on="1"] { border-color: var(--ink); color: var(--ink); }
+.os { color: var(--ink); }
+.osRed { color: var(--paper); }
+.osWide { width: min(42vw, 80vh); height: min(8vw, 14vh); }
+.osNo { font: 700 12px/1 var(--font-mono); letter-spacing: .3em; }
+.mcilroy { position: absolute; left: 0; right: 0; top: 70%; text-align: center; font: 600 12px/1 var(--font-mono); letter-spacing: .25em; color: var(--yellow); }
+
+/* ---------- 09 WEB ---------- */
+.webLogos { display: inline-flex; gap: .2em; margin-left: .3em; }
+.webLogo { width: .55em; height: .55em; color: var(--ink); }
+.webCode { margin: 0; padding: 14px 16px; background: var(--ink); color: var(--paper); border-left: 6px solid var(--ame); font: 500 clamp(11px, 1.1vw, 14px)/1.6 var(--font-mono); white-space: pre; min-height: 10em; width: min(460px, 86vw); }
+.pathWrap { position: absolute; left: 0; right: 0; bottom: calc(var(--barh) + 8vh); display: grid; justify-items: center; }
+
+/* ---------- 10 DESKTOP ---------- */
 .crtLabel { position: absolute; left: var(--side); top: calc(var(--barh) + 3vh); color: var(--paper); font: 600 12px/1 var(--font-mono); letter-spacing: .3em; }
-.ame { position: absolute; inset: 0; background: var(--paper); overflow: hidden; }
-.ameDots i { position: absolute; border-radius: 50%; translate: -50% -50%; }
-.ameTitle { position: absolute; left: var(--side); top: calc(var(--barh) + 5vh); margin: 0; font: 900 clamp(90px, 19vw, 300px)/.9 var(--font-display); color: var(--ame); }
-.ameTitle small { display: block; font: 700 clamp(11px, 1.2vw, 15px)/1.6 var(--font-mono); letter-spacing: .12em; color: var(--ink); background: var(--paper); width: fit-content; padding: 2px 8px; }
-.stackWrap { position: absolute; right: var(--side); top: calc(var(--barh) + 5vh); }
+.desk { position: absolute; inset: 0; background: var(--paper); overflow: hidden; }
+.deskDots i { position: absolute; border-radius: 50%; translate: -50% -50%; }
+.deskTitle { position: absolute; left: var(--side); top: calc(var(--barh) + 5vh); margin: 0; font: 900 clamp(64px, 12vw, 210px)/.9 var(--font-display); color: var(--ame); }
+.deskTitle small { display: block; font: 700 clamp(11px, 1.2vw, 15px)/1.6 var(--font-mono); letter-spacing: .12em; color: var(--ink); background: var(--paper); width: fit-content; padding: 2px 8px; }
+.stackWrap { position: absolute; right: var(--side); bottom: calc(var(--barh) + 4vh); }
 
 /* ---------- 09 / 10 ---------- */
 .wlTitle { position: absolute; left: var(--side); top: calc(var(--barh) + 3vh); margin: 0; display: flex; align-items: center; gap: .25em; font: 900 clamp(40px, 8vw, 140px)/1 var(--font-display); color: var(--ink); }
@@ -237,6 +256,13 @@
   .pTR > *, .pTL > * { width: 100%; }
   .lang { grid-template-columns: 1fr; align-content: center; gap: 2vh; }
   .langLogo { width: 30vh; height: 22vh; }
+  .osRail { display: none; }
+  /* 狭い画面では、見出しや注釈と重なる補助の図版を省く */
+  .root [data-slot="scope"], .root [data-slot="kernels"] { display: none; }
+  .stackWrap { top: calc(var(--barh) + 17vh) !important; bottom: auto !important; }
+  .desk .box { max-height: 34svh; }
+  .osWide { width: 80vw; height: 14vw; }
+  .pathWrap { bottom: auto; top: 46%; }
   .stackWrap { left: 12px; right: 12px; top: auto; bottom: calc(var(--barh) + 2vh + 150px); }
   .head { font-size: clamp(34px, 11vw, 60px); }
 }
