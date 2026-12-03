@@ -339,6 +339,6 @@ make_esp32()
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 bpy.ops.export_scene.gltf(
     filepath=OUT, export_format="GLB", export_apply=True, export_yup=True,
-    export_materials="NONE", export_normals=True,
+    export_materials="NONE", export_normals=True, export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=7,
 )
 print("EXPORTED", OUT, [o.name for o in scene.objects])

@@ -4,13 +4,15 @@
  */
 export const S = {
   cam: { x: 0, y: 2, z: 10, tx: 0, ty: 2, tz: 0, fov: 40, roll: 0 },
-  bg: { r: 0.043, g: 0.043, b: 0.051 }, // 背景（遠景が溶ける色）
+  bg: { r: 0.953, g: 0.937, b: 0.902 }, // 背景（遠景が溶ける色）。sRGB の 0..1
   fog: { near: 18, far: 40 },
-  rain: 0, // 雨の量 0..1
+  spin: 0, // CanSat / ESP32 の回転（ラジアン）
+  reach: 0, // 手が ESP32 へ伸びる 0..1
+  walk: 0, // 階段を上る 0..1
+  boot: 0, // 中央の碑が起動する 0..1
   collapse: 0, // 柱の崩落 0..1
   door: 0, // 神殿の扉 0..1
-  pour: 0, // 缶を傾けて注ぐ 0..1
-  spin: 0, // CanSat / ESP32 の回転（ラジアン）
+  gather: 0, // 人が神殿へ集まる 0..1
 };
 
 export const COLORS = {
@@ -29,7 +31,6 @@ export const STAGE = {
   arches: -180,
   hall: -260,
   altar: -320,
-  pour: -380,
   collapse: -440,
   temple: -520,
 } as const;

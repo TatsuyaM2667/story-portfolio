@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { ComicPass } from '../three/ComicPass';
-import { Rain } from '../three/Rain';
 import { isMobile, reducedMotion } from '../hooks/useReducedMotion';
 import { S, STAGE, COLORS } from './state';
 
@@ -12,7 +12,10 @@ type Parts = Record<string, THREE.Mesh>;
 
 const stone = new THREE.MeshLambertMaterial({ color: '#ffffff' });
 const red = new THREE.MeshLambertMaterial({ color: COLORS.red });
-const ame = new THREE.MeshBasicMaterial({ color: COLORS.ame });
+const ame = new THREE.MeshLambertMaterial({ color: COLORS.ame });
+const yellow = new THREE.MeshLambertMaterial({ color: COLORS.yellow });
+const dark = new THREE.MeshLambertMaterial({ color: '#3a3a3a' });
+const ink = new THREE.MeshBasicMaterial({ color: COLORS.ink });
 const floor = new THREE.MeshLambertMaterial({ color: '#ffffff' }); // 色は毎フレーム背景色に合わせる
 
 /** 名前のモデルを材質を差し替えて複製する */
@@ -21,6 +24,18 @@ function Part({ parts, name, mat = stone, ...props }: { parts: Parts; name: stri
   return (
     <group {...props}>
       <mesh geometry={src.geometry} material={mat} rotation={src.rotation} />
+    </group>
+  );
+}
+
+type Pose = 'stand' | 'walk' | 'kneel' | 'reach' | 'wind';
+
+/** blender/build_figures.py で布を落としたマントの人物。正面は +z */
+function Figure({ parts, pose, cloak = yellow, body = dark, ...props }: { parts: Parts; pose: Pose; cloak?: THREE.Material; body?: THREE.Material } & JSX.IntrinsicElements['group']) {
+  return (
+    <group {...props}>
+      <mesh geometry={parts[`Fig_${pose}_cloak`].geometry} material={cloak} />
+      <mesh geometry={parts[`Fig_${pose}_body`].geometry} material={body} />
     </group>
   );
 }
@@ -42,17 +57,34 @@ function CanSatStage({ parts }: { parts: Parts }) {
         <Part parts={parts} name="Parachute" mat={red} position={[0, 2.1, 0]} scale={1.5} />
         <Part parts={parts} name="CanSat" position={[0, -0.4, 0]} scale={1.6} />
       </group>
+      <Figure parts={parts} pose="stand" position={[-2.4, 0, 2.2]} rotation={[0, Math.PI * 0.82, 0]} scale={1.5} />
     </group>
   );
 }
 
+const STEP_RISE = 0.32, STEP_DEPTH = 0.7, STEPS = 14;
+
 function StairsStage({ parts }: { parts: Parts }) {
+  const walker = useRef<THREE.Group>(null);
+  const kneeler = useRef<THREE.Group>(null);
+  useFrame(() => {
+    const d = Math.min(S.walk, 1) * (STEPS - 1) * STEP_DEPTH; // 階段を進んだ距離
+    if (walker.current) {
+      walker.current.position.set(0.4, Math.floor(d / STEP_DEPTH + 1) * STEP_RISE, -d - 0.3);
+      walker.current.visible = S.walk < 1;
+    }
+    if (kneeler.current) kneeler.current.visible = S.walk >= 1; // 上りきったら膝をつく
+  });
   return (
     <group position={[0, 0, STAGE.stairs]}>
       <Part parts={parts} name="Stairs" rotation={[0, Math.PI, 0]} />
       {[-1, 1].flatMap((sx) => [0, 1, 2, 3].map((i) => (
         <Part key={`${sx}${i}`} parts={parts} name="Column" position={[sx * 5.2, i * 0.32 * 3.5, -1 - i * 3]} />
       )))}
+      <group ref={walker}><Figure parts={parts} pose="walk" rotation={[0, Math.PI, 0]} scale={1.15} /></group>
+      <group ref={kneeler} position={[0.4, STEPS * STEP_RISE, -STEPS * STEP_DEPTH - 0.8]}>
+        <Figure parts={parts} pose="kneel" rotation={[0, Math.PI, 0]} scale={1.15} />
+      </group>
       <Part parts={parts} name="Sun" mat={red} position={[0, 10, -42]} scale={3.2} />
     </group>
   );
@@ -60,13 +92,21 @@ function StairsStage({ parts }: { parts: Parts }) {
 
 function Esp32Stage({ parts }: { parts: Parts }) {
   const g = useRef<THREE.Group>(null);
+  const hand = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
-    if (g.current) g.current.rotation.y = S.spin * 0.6 + (reducedMotion ? 0 : Math.sin(clock.elapsedTime * 0.5) * 0.25);
+    const t = reducedMotion ? 0 : clock.elapsedTime;
+    if (g.current) g.current.rotation.y = S.spin * 0.25 + Math.sin(t * 0.5) * 0.08;
+    if (hand.current) hand.current.position.x = 2.4 - S.reach * 1.25 + Math.sin(t * 0.9) * 0.02;
   });
   return (
     <group position={[0, 1.2, STAGE.esp32]}>
       <group ref={g} rotation={[0.9, 0, 0]}>
         <Part parts={parts} name="ESP32" scale={1.6} />
+      </group>
+      {/* 寄りの手（blender/build_figures.py の Hand_*）。指先が -x を向く */}
+      <group ref={hand} position={[2.4, 0.55, 0.9]} rotation={[0.15, -Math.PI / 2, 0.1]} scale={9}>
+        <mesh geometry={parts.Hand_skin.geometry} material={stone} />
+        <mesh geometry={parts.Hand_sleeve.geometry} material={yellow} />
       </group>
     </group>
   );
@@ -76,6 +116,8 @@ function ArchesStage({ parts }: { parts: Parts }) {
   return (
     <group position={[0, 0, STAGE.arches]}>
       {Array.from({ length: 8 }, (_, i) => <Part key={i} parts={parts} name="Arch" position={[0, 0, -i * 5.5]} />)}
+      <Part parts={parts} name="Sun" mat={red} position={[0, 3.2, -30]} scale={0.62} />
+      <Figure parts={parts} pose="wind" cloak={ink} body={ink} position={[0, 0, -27]} rotation={[0, 0.25, 0]} scale={1.45} />
     </group>
   );
 }
@@ -86,50 +128,27 @@ function HallStage({ parts }: { parts: Parts }) {
       {Array.from({ length: 6 }, (_, r) => [-3, -1, 1, 3].map((c) => (
         <Part key={`${r}${c}`} parts={parts} name="Column" mat={red} position={[c * 3.4 + (r % 2) * 0.6, 0, -r * 4.8]} scale={[1, 1.3, 1]} />
       )))}
+      <Figure parts={parts} pose="stand" position={[0.4, 0, -13]} rotation={[0, Math.PI, 0]} />
     </group>
   );
 }
 
 function AltarStage({ parts }: { parts: Parts }) {
+  const core = useRef<THREE.Mesh>(null);
+  useFrame(() => {
+    if (!core.current) return;
+    core.current.material = S.boot > 0.5 ? ame : stone;
+    core.current.parent!.position.y = S.boot * 0.6; // 起動すると少し浮く
+  });
   return (
     <group position={[0, 0, STAGE.altar]}>
       <Part parts={parts} name="Altar" position={[0, 0, -2]} />
-      {[-3, 0, 3].map((x) => <Part key={x} parts={parts} name="Monolith" position={[x, 0, -6]} />)}
+      {[-3, 3].map((x) => <Part key={x} parts={parts} name="Monolith" position={[x, 0, -6]} />)}
+      <group position={[0, 0, -6]}><mesh ref={core} geometry={parts.Monolith.geometry} material={stone} /></group>
       {[-1, 1].flatMap((sx) => [0, 1, 2].map((i) => (
         <Part key={`${sx}${i}`} parts={parts} name="Column" mat={red} position={[sx * 7, 0, -i * 5]} />
       )))}
-    </group>
-  );
-}
-
-function PourStage({ parts }: { parts: Parts }) {
-  const can = useRef<THREE.Group>(null);
-  const stream = useRef<THREE.Mesh>(null);
-  const water = useRef<THREE.Mesh>(null);
-  useFrame(() => {
-    const p = S.pour;
-    if (can.current) can.current.rotation.z = Math.min(p * 2.2, 1) * 2.0; // 缶が傾く
-    const flowing = THREE.MathUtils.clamp((p - 0.4) / 0.1, 0, 1);
-    if (stream.current) stream.current.scale.set(flowing, 1, flowing);
-    const fill = THREE.MathUtils.clamp((p - 0.45) / 0.5, 0, 1);
-    if (water.current) {
-      water.current.scale.y = Math.max(fill, 0.001);
-      water.current.position.y = 0.12 + fill * 0.8;
-    }
-  });
-  return (
-    <group position={[0, 0, STAGE.pour]}>
-      <group ref={can} position={[0.55, 2.5, 0]}>
-        <Part parts={parts} name="CanSat" position={[0, -0.05, 0]} rotation={[0, 0, 0]} scale={1.2} />
-      </group>
-      {/* 傾いた缶の口（x≈-0.4, y≈2.05）からグラスの底へ */}
-      <mesh ref={stream} material={ame} position={[-0.4, 1.2, 0]}>
-        <cylinderGeometry args={[0.045, 0.07, 1.7, 12]} />
-      </mesh>
-      <Part parts={parts} name="Glass" position={[-0.4, 0, 0]} scale={[1.6, 1.8, 1.6]} />
-      <mesh ref={water} material={ame} position={[-0.4, 0.5, 0]}>
-        <cylinderGeometry args={[0.58, 0.56, 1.6, 32]} />
-      </mesh>
+      <Figure parts={parts} pose="stand" position={[-0.9, 0, 1.6]} rotation={[0, Math.PI * 1.08, 0]} scale={1.2} />
     </group>
   );
 }
@@ -194,6 +213,33 @@ function TempleStage({ parts }: { parts: Parts }) {
   );
 }
 
+/** 神殿へ歩いて集まる人たち（主人公だけ黄色） */
+const CROWD: { x: number; z: number; pose: Pose; hero?: boolean }[] = [
+  { x: -3.2, z: 9, pose: 'walk' }, { x: -1.4, z: 11.5, pose: 'stand' }, { x: 0.3, z: 8, pose: 'walk', hero: true },
+  { x: 1.9, z: 12, pose: 'walk' }, { x: 3.6, z: 10, pose: 'stand' },
+];
+
+function Crowd({ parts }: { parts: Parts }) {
+  const g = useRef<THREE.Group[]>([]);
+  useFrame(() => {
+    g.current.forEach((o, i) => {
+      if (!o) return;
+      const c = CROWD[i];
+      const t = THREE.MathUtils.clamp(S.gather * 1.3 - i * 0.06, 0, 1);
+      o.position.set(c.x * (1 - t * 0.35), 0, STAGE.temple + c.z - t * 4.5);
+    });
+  });
+  return (
+    <>
+      {CROWD.map((c, i) => (
+        <group key={i} ref={(el) => { if (el) g.current[i] = el; }}>
+          <Figure parts={parts} pose={c.pose} cloak={c.hero ? yellow : stone} rotation={[0, Math.PI, 0]} scale={1.15} />
+        </group>
+      ))}
+    </>
+  );
+}
+
 /* ---------- カメラと後処理 ---------- */
 
 const look = new THREE.Vector3();
@@ -201,7 +247,6 @@ const bg = new THREE.Color();
 
 function Director({ pass }: { pass: ComicPass }) {
   const { size, gl, scene, camera } = useThree();
-  const rain = useRef<THREE.Group>(null);
   useEffect(() => {
     const dpr = gl.getPixelRatio();
     pass.setSize(Math.floor(size.width * dpr), Math.floor(size.height * dpr));
@@ -218,27 +263,22 @@ function Director({ pass }: { pass: ComicPass }) {
     pass.uniforms.uBg.value.copy(bg);
     pass.uniforms.fogNear.value = S.fog.near;
     pass.uniforms.fogFar.value = S.fog.far;
-    if (rain.current) {
-      rain.current.visible = S.rain > 0.01;
-      rain.current.position.set(c.x, c.y - 6, c.z);
-      rain.current.scale.setScalar(1);
-    }
     pass.render(gl, scene, cam);
   }, 1); // priority > 0 なので R3F の通常描画は止まり、こちらが描く
-  return (
-    <group ref={rain}>
-      <Rain count={isMobile() ? 300 : 900} area={[26, 16, 22]} center={[0, 6, -14]} />
-    </group>
-  );
+  return null;
 }
 
 function Scene({ pass }: { pass: ComicPass }) {
-  const gltf = useLoader(GLTFLoader, '/models/world.glb');
+  const gltfs = useLoader(GLTFLoader, ['/models/world.glb', '/models/figures.glb'], (loader) => {
+    const draco = new DRACOLoader();
+    draco.setDecoderPath('/draco/'); // public/draco（three 付属のデコーダ）
+    loader.setDRACOLoader(draco);
+  });
   const parts = useMemo(() => {
     const out: Parts = {};
-    gltf.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) out[o.name] = o as THREE.Mesh; });
+    for (const g of gltfs) g.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) out[o.name] = o as THREE.Mesh; });
     return out;
-  }, [gltf]);
+  }, [gltfs]);
   return (
     <>
       <ambientLight intensity={0.55} />
@@ -252,9 +292,9 @@ function Scene({ pass }: { pass: ComicPass }) {
       <ArchesStage parts={parts} />
       <HallStage parts={parts} />
       <AltarStage parts={parts} />
-      <PourStage parts={parts} />
       <CollapseStage parts={parts} />
       <TempleStage parts={parts} />
+      <Crowd parts={parts} />
       <Director pass={pass} />
     </>
   );
