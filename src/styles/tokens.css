@@ -3,9 +3,10 @@
   --paper: #f3efe6;
   --red: #d4121e;
   --yellow: #e0a526;
-  --ame: #3aa7e8; /* 「雨(Ame)」: Chapter 1 の伏線と Chapter 6 だけで使う */
+  --ame: #3aa7e8; /* 「雨(Ame)」: 雨と Ame Linux の場面だけで使う */
   --grey: #8d8b86;
 
+  --font-display: 'Bodoni Moda', 'Didot', 'Times New Roman', serif;
   --font-head: 'Shippori Mincho B1', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
   --font-body: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Yu Gothic', system-ui, sans-serif;
   --font-mono: ui-monospace, 'JetBrains Mono', 'Fira Code', monospace;

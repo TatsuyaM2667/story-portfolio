@@ -8,7 +8,6 @@
 bun install          # musl 環境（Chimera / Alpine など）では: bun install --libc musl
 bun run dev          # http://localhost:5173
 bun run build        # → dist/
-bun test             # 点字変換のテスト
 ```
 
 `bun install --libc musl` が必要なのは、Bun が glibc 互換層で動いていると rolldown（Vite のバンドラ）の musl 用バイナリを入れないため。
@@ -26,36 +25,34 @@ CLI から上げる場合: `bun run build && bunx wrangler pages deploy dist --p
 
 ## 構成
 
+画面に固定した WebGL キャンバス 1 枚と、その上に重ねた紙のコラージュ（DOM）を、スクロール 1 本のマスタータイムライン（GSAP ScrollTrigger）で動かす。
+場面の流れは `docs/STORYBOARD.md`。
+
 ```
 src/
+  Experience.tsx          15 場面のタイムラインと重ねる絵・文字・作品カード
+  world/state.ts          タイムラインが書き、3D が毎フレーム読む共有状態（カメラ・背景色・霧・崩落など）
+  world/World.tsx         Blender 製モデルを並べた 3D の舞台とカメラ
+  three/ComicPass.ts      銅版画風の後処理（深度・法線の輪郭線 ＋ 明るさで重なる斜線ハッチング ＋ 差し色）
+  three/Rain.tsx          水色の雨
+  components/Art.tsx      画像生成 AI の絵の差し込み口（無ければ SVG の代わりの絵）
   data/projects.ts        作品データ（唯一の参照元。URL 未確定は repo: null）
-  assets/manifest.ts      素材スロットの定義
-  chapters/               Prologue, Chapter1..7, Epilogue（各章 = section + pin + scrub）
-  transitions/            InkReveal（雲形マスク）/ TornPaper（破れ紙）/ Shatter（破片）
-  three/ComicPass.ts      線画後処理（深度・法線 Sobel ＋ 3 段階量子化 ＋ 斜線ハッチング ＋ 差し色）
-  three/Colonnade.tsx     柱の回廊・階段・人影の 3D シーン（遅延読み込み）
-  three/HeroSprite.tsx    3D 空間を歩く主人公（板ポリ）
-  three/Rain.tsx          水色の雨（InstancedMesh）
-  components/             Hero / heroArt（歩く主人公）, HeroFace（顔の大ゴマ）, MangaPage（コマを追うカメラ）,
-                          Panel, SpeechBox, ProjectCard, ChapterNav, Slot
-  hooks/                  useLenis, useScrollScene, useReducedMotion, useInView
+blender/
+  build_assets.py         柱・アーチ・階段・神殿・扉・祭壇・CanSat・太陽・ESP32・崩れる柱の破片を作り
+                          public/models/world.glb に書き出す
+  preview.py              world.glb を Blender で並べて確認用に描画する
 ```
 
-## 素材の差し替え
+3D モデルを作り直すとき:
 
-`public/assets/<スロット>.png` を置いて dev サーバーを再起動すると、SVG / 3D のプレースホルダーの代わりに使われる。
+```sh
+blender -b --python blender/build_assets.py
+```
 
-| スロット | 置き場所 | 無いときの代わり |
-| --- | --- | --- |
-| hero/walk | `public/assets/hero/walk.png` | 関節つき SVG の主人公（`src/components/heroArt.ts`） |
-| prologue/title | `public/assets/prologue/title.png` | 白抜きの極太セリフ体 |
-| ch1/school | `public/assets/ch1/school.png` | 雨の法政二高の SVG（`src/chapters/art/Ch1Art.tsx`） |
-| ch1/cansat | `public/assets/ch1/cansat.png` | SVG の缶とパラシュート |
-| ch2/islands | `public/assets/ch2/islands.png` | SVG の島とデバイス（全面） |
-| epilogue/bg | `public/assets/epilogue/bg.png` | 赤ベタ＋破れ紙 |
+## 絵の差し替え
 
-**hero/walk** は、右向きに歩く主人公を **横一列に 6 コマ** 並べた背景透過 PNG（1 コマの縦横比 140:300）。
-1 コマ目は直立にも使われる。置くと、DOM の章と 3D の章の両方で主人公がその絵で歩く。
+人物などの絵は `docs/ASSET_PROMPTS.md` のプロンプトで画像生成 AI に作り、`public/assets/art/<ファイル名>.png` に置く。
+置いたら dev サーバーを再起動する（ファイル一覧はビルド時に読むため）。無い間は SVG の代わりの絵が出る。
 
 ## 作品リンクを埋める
 

@@ -1,9 +1,0 @@
-.stage { background: var(--paper); }
-.intro { z-index: 4; }
-.cap { position: absolute; z-index: 4; left: 50%; bottom: 10vh; translate: -50% 0; }
-.cap1 { max-width: min(460px, 86vw); }
-.cap3 { max-width: min(480px, 86vw); }
-.lfs { display: flex; flex-direction: column; align-items: center; gap: 34px; bottom: auto; top: 50%; translate: -50% -50%; }
-.lfsBubble { font-size: clamp(16px, 2vw, 22px); }
-.next { position: absolute; inset: 0; z-index: 4; background: var(--paper); display: grid; place-items: center; visibility: hidden; }
-@media (prefers-reduced-motion: reduce) { .stage { background: var(--ink); } }

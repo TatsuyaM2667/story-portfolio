@@ -9,9 +9,28 @@ uniform sampler2D tColor;
 uniform sampler2D tDepth;
 uniform sampler2D tNormal;
 uniform vec2 res;
-uniform vec3 uBg, uAccent, uInk, uPaper;
+uniform vec3 uBg, uInk, uPaper;
 uniform float near, far, lite;
+uniform float fogNear, fogFar, pxScale;
+uniform vec3 uRed, uYellow, uAme;
 varying vec2 vUv;
+
+// 角度 ang・間隔 period(px) の平行線。w は線幅(px)。wob で彫りの揺らぎ
+float hatch(vec2 p, float ang, float period, float w, float wob) {
+  if (w <= 0.01) return 0.0;
+  float t = dot(p, vec2(cos(ang), sin(ang))) / period + wob;
+  float f = abs(fract(t) - 0.5) * period;
+  return 1.0 - smoothstep(w * 0.5 - 0.5, w * 0.5 + 0.5, f);
+}
+
+// 差し色を 3 色のどれかにそろえる（ライティングで濁った色を元のインクに戻す）
+vec3 pick(vec3 c) {
+  vec3 n = c / max(c.r, max(c.g, c.b));
+  float dr = distance(n, uRed / max(uRed.r, max(uRed.g, uRed.b)));
+  float dy = distance(n, uYellow / max(uYellow.r, max(uYellow.g, uYellow.b)));
+  float da = distance(n, uAme / max(uAme.r, max(uAme.g, uAme.b)));
+  return dr < dy && dr < da ? uRed : (dy < da ? uYellow : uAme);
+}
 
 float linD(vec2 uv) {
   float z = texture2D(tDepth, uv).x * 2.0 - 1.0;
@@ -40,22 +59,28 @@ void main() {
   }
 
   vec3 col;
-  if (texture2D(tDepth, vUv).x >= 0.99999) {
+  float depth = texture2D(tDepth, vUv).x;
+  if (depth >= 0.99999) {
     col = uBg;
   } else {
     vec3 c = texture2D(tColor, vUv).rgb;
-    float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-    float chroma = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
-    if (chroma > 0.18) col = uAccent;                 // 差し色のベタ
-    else if (l > 0.38) col = uPaper;                  // 白
-    else if (l > 0.09) {                              // 斜線ハッチング
-      float h = step(mod(gl_FragCoord.x + gl_FragCoord.y, 6.0), 1.7);
-      col = mix(uPaper, uInk, h);
-    } else col = uInk;                                // 黒ベタ
+    float hi = max(c.r, max(c.g, c.b));
+    float chroma = hi - min(c.r, min(c.g, c.b));
+    bool accent = chroma > 0.18;
+    // 差し色は明度で、白い石は輝度で、線の重なりを決める
+    float l = accent ? hi * 1.15 : dot(c, vec3(0.2126, 0.7152, 0.0722));
+    vec2 p = gl_FragCoord.xy / pxScale;
+    float wob = 0.18 * sin(p.y * 0.045 + p.x * 0.011) + 0.12 * sin(p.x * 0.07);
+    float ink = 0.0;
+    ink = max(ink, hatch(p, 0.785, 5.0, clamp((0.86 - l) / 0.3, 0.0, 1.0) * 1.7, wob));
+    ink = max(ink, hatch(p, -0.785, 5.0, clamp((0.6 - l) / 0.25, 0.0, 1.0) * 1.7, wob));
+    ink = max(ink, hatch(p, 0.0, 3.6, clamp((0.36 - l) / 0.22, 0.0, 1.0) * 1.9, wob));
+    ink = max(ink, smoothstep(0.12, 0.04, l));
+    vec3 base = accent ? pick(c) : uPaper;
+    col = mix(base, uInk, ink);
+    // 遠くは背景色に溶かす（空気遠近）
+    col = mix(col, uBg, smoothstep(fogNear, fogFar, dc));
   }
-  col = mix(col, uInk, edge);
-  float n = fract(sin(dot(floor(gl_FragCoord.xy / 2.0), vec2(12.9898, 78.233))) * 43758.5453);
-  col *= 1.0 - 0.06 * n; // 弱いハーフトーンノイズ
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
 }`;
@@ -75,7 +100,12 @@ export class ComicPass {
     tNormal: { value: null as THREE.Texture | null },
     res: { value: new THREE.Vector2(1, 1) },
     uBg: { value: new THREE.Color('#f3efe6') },
-    uAccent: { value: new THREE.Color('#d4121e') },
+    uRed: { value: new THREE.Color('#d4121e') },
+    uYellow: { value: new THREE.Color('#e0a526') },
+    uAme: { value: new THREE.Color('#3aa7e8') },
+    fogNear: { value: 30 },
+    fogFar: { value: 60 },
+    pxScale: { value: 1 },
     uInk: { value: new THREE.Color('#0b0b0d') },
     uPaper: { value: new THREE.Color('#f3efe6') },
     near: { value: 0.1 },
@@ -101,6 +131,7 @@ export class ComicPass {
     this.colorRT.setSize(w, h);
     this.normalRT.setSize(w, h);
     this.uniforms.res.value.set(w, h);
+    this.uniforms.pxScale.value = Math.max(1, w / 1600); // 高解像度でも線の間隔を見た目で保つ
   }
 
   render(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
