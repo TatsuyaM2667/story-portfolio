@@ -1,0 +1,18 @@
+.stage { background: #c8c6c0; }
+.intro { z-index: 4; }
+.cansat { position: absolute; z-index: 2; right: 14vw; top: 8vh; width: clamp(130px, 17vw, 240px); }
+.cansatSvg { width: 100%; }
+.facts { position: absolute; z-index: 4; left: clamp(14px, 5vw, 70px); bottom: 12vh; }
+.award { position: absolute; z-index: 4; right: 6vw; bottom: 8vh; rotate: -6deg; }
+.mono { left: 40vw; top: 42vh; }
+.foreshadow {
+  position: absolute; z-index: 4; left: 50%; bottom: 3.5vh; translate: -50% 0; white-space: nowrap;
+  font: 800 clamp(14px, 1.7vw, 19px)/1.4 var(--font-head); background: var(--ink); color: var(--paper); padding: 6px 14px;
+}
+@media (max-width: 767px) {
+  .cansat { right: 6vw; top: 30vh; width: 110px; }
+  .mono { left: 5vw; top: 46vh; }
+  .award { bottom: 22vh; right: 4vw; }
+  .facts { bottom: 9vh; }
+  .foreshadow { white-space: normal; width: 90vw; text-align: center; }
+}
