@@ -288,3 +288,92 @@ export function Path({ className }: { className?: string }) {
     </ol>
   );
 }
+
+/** ESP32 3 台の分散サーバー。ESP-NOW の上を小さなパケットが回り続ける（SVG の animateMotion） */
+export function Mesh({ className }: { className?: string }) {
+  const nodes: [string, string, number, number, string][] = [
+    ['BROWSER', 'client', 70, 70, 'paper'], ['WEB TIER', 'ESP32 · HTTP', 330, 70, 'yellow'],
+    ['DB TIER', 'ESP32 · storage', 590, 190, 'ame'], ['AP TIER', 'ESP32 · Wi-Fi AP', 330, 300, 'red'],
+  ];
+  const edges: [string, string, string][] = [
+    ['e0', 'M130 70 H270', 'HTTP'], ['e1', 'M390 80 L530 180', 'ESP-NOW'], ['e2', 'M530 200 L390 290', 'ESP-NOW'], ['e3', 'M330 270 V100', 'ESP-NOW'],
+  ];
+  return (
+    <figure className={cx(s.panel, s.mesh, className)} aria-hidden="true">
+      <figcaption><b>EDGE CLUSTER</b><span>3 × ESP32 · ESP-NOW · Rust</span></figcaption>
+      <svg viewBox="0 0 680 350">
+        {edges.map(([id, d, label], i) => (
+          <g key={id}>
+            <path id={`mesh-${id}`} d={d} className={s.edge} pathLength={1} data-draw />
+            <text className={s.edgeLabel} x={i === 0 ? 170 : i === 1 ? 470 : i === 2 ? 470 : 340} y={i === 0 ? 60 : i === 1 ? 120 : i === 2 ? 270 : 190}>{label}</text>
+            {[0, 0.8].map((b) => (
+              <circle key={b} r="6" className={s.packet0}>
+                <animateMotion dur="1.6s" begin={`${b + i * 0.2}s`} repeatCount="indefinite"><mpath href={`#mesh-${id}`} /></animateMotion>
+              </circle>
+            ))}
+          </g>
+        ))}
+        {nodes.map(([n, d, x, y, c]) => (
+          <g key={n} data-pop>
+            <rect x={x - 60} y={y - 28} width="120" height="56" className={s[`n_${c}`]} />
+            <text x={x} y={y - 3} textAnchor="middle" className={s.nodeName}>{n}</text>
+            <text x={x} y={y + 15} textAnchor="middle" className={s.nodeSub}>{d}</text>
+          </g>
+        ))}
+      </svg>
+    </figure>
+  );
+}
+
+/* 点字（U+2800）で 1 コマを描く。1 文字 = 横 2 × 縦 4 の点。terminal-pixel-animation と同じ考え方 */
+const DOT = [[0x01, 0x08], [0x02, 0x10], [0x04, 0x20], [0x40, 0x80]]; // [行][列] → ビット
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
+
+/** 回る縞の球と、傾いた輪。t は回転角（ラジアン） */
+export function braille(t: number, cols = 64, rows = 18): string {
+  const W = cols * 2, H = rows * 4, R = 0.66;
+  const L = [-0.45, -0.55, 0.7];
+  const lit = (x: number, y: number) => {
+    const u = (x - W / 2) / (H / 2), v = (y - H / 2) / (H / 2);
+    const tv = v + u * 0.22; // 輪の傾き
+    const e = Math.hypot(u / 1.25, tv / 0.3);
+    const inSphere = u * u + v * v < R * R;
+    if (Math.abs(e - 1) < 0.07 && (tv > 0 || !inSphere)) {
+      return ((Math.atan2(tv / 0.3, u / 1.25) / (Math.PI * 2)) * 24 + t * 2) % 1 < 0.6; // 破線の輪が回る
+    }
+    if (!inSphere) return false;
+    const z = Math.sqrt(R * R - u * u - v * v);
+    const nx = u / R, ny = v / R, nz = z / R;
+    const lon = Math.atan2(nx * Math.cos(t) + nz * Math.sin(t), nz * Math.cos(t) - nx * Math.sin(t));
+    const band = (Math.floor((lon / Math.PI) * 4 + 8) + Math.floor(ny * 4 + 4)) % 2;
+    const l = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]) * (band ? 1 : 0.45) + 0.08;
+    return l > BAYER[(y % 4) * 4 + (x % 4)];
+  };
+  const out: string[] = [];
+  for (let r = 0; r < rows; r++) {
+    let line = '';
+    for (let c = 0; c < cols; c++) {
+      let bits = 0;
+      for (let dy = 0; dy < 4; dy++) for (let dx = 0; dx < 2; dx++) if (lit(c * 2 + dx, r * 4 + dy)) bits |= DOT[dy][dx];
+      line += String.fromCharCode(0x2800 + bits);
+    }
+    out.push(line);
+  }
+  return out.join('\n');
+}
+
+/** kuraokami の窓の中で music-tui が MV を流している */
+export function Term({ className }: { className?: string }) {
+  return (
+    <figure className={cx(s.term, className)} aria-hidden="true">
+      <div className={s.termBar}><i /><i /><i /><span>kuraokami — music-tui --mv</span></div>
+      <code className={s.termCmd} data-type>$ music-tui --mv ~/music/core.mp4</code>
+      <pre data-braille>{braille(0)}</pre>
+      <div className={s.termNow}>
+        <span>▶ core.mp4 · braille 2×4 · 24-bit · 0% idle</span>
+        <span className={s.termProg}><i data-tprog /></span>
+      </div>
+      <code className={s.termCmd} data-type>» every frame, drawn as text</code>
+    </figure>
+  );
+}

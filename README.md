@@ -1,6 +1,6 @@
 # TATSUYA — 漫画風 3D スクロール・ポートフォリオ
 
-From metal to the window: a scroll-driven portfolio that climbs every layer — embedded (PCB, CanSat, radio), the kernel, Linux From Scratch, languages, the Unix path (Arch → Chimera → FreeBSD), the web (React / TypeScript / Bun / Wasm), a home-built desktop, and what comes next (CHERI, Arm, microkernels in the UK). English with Japanese lines. Blender models (cloth-sim figures, digital props) and a procedural PCB are drawn in halftone and etching, cut together with MV techniques: smash cuts, strobes, whip pans, speed ramps, RGB split, glitch, pixelation, iris and stripe wipes, kinetic and typewriter type. 15 scenes, about 60 screens, then an ordinary project list. See `docs/STORYBOARD.md`.
+From metal to the window: a scroll-driven portfolio that climbs every layer — embedded (PCB, CanSat, radio), the kernel, Linux From Scratch, languages, the Unix path (Arch → Chimera → FreeBSD), the web (React / TypeScript / Bun / Wasm), a home-built desktop, and what comes next (CHERI, Arm, microkernels in the UK). English with Japanese lines. Blender models (cloth-sim figures, digital props) and a procedural PCB are drawn in halftone and etching, cut together with MV techniques: smash cuts, strobes, whip pans, speed ramps, RGB split, glitch, pixelation, iris and stripe wipes, kinetic and typewriter type. 17 scenes, about 73 screens, then an ordinary project list. See `docs/STORYBOARD.md`.
 
 ## 開発
 

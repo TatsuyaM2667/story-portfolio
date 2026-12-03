@@ -168,6 +168,9 @@
 .webCode { margin: 0; padding: 14px 16px; background: var(--ink); color: var(--paper); border-left: 6px solid var(--ame); font: 500 clamp(11px, 1.1vw, 14px)/1.6 var(--font-mono); white-space: pre; min-height: 10em; width: min(460px, 86vw); }
 .pathWrap { position: absolute; left: 0; right: 0; bottom: calc(var(--barh) + 8vh); display: grid; justify-items: center; }
 
+.pMesh { position: absolute; right: var(--side); top: calc(var(--barh) + 3vh); }
+.pTerm { position: absolute; inset: var(--barh) 0; display: grid; place-items: center start; padding-left: var(--side); } /* translate で中央寄せすると GSAP の transform とぶつかる */
+
 /* ---------- 10 DESKTOP ---------- */
 .crtLabel { position: absolute; left: var(--side); top: calc(var(--barh) + 3vh); color: var(--paper); font: 600 12px/1 var(--font-mono); letter-spacing: .3em; }
 .desk { position: absolute; inset: 0; background: var(--paper); overflow: hidden; }
@@ -259,6 +262,9 @@
   .osRail { display: none; }
   /* 狭い画面では、見出しや注釈と重なる補助の図版を省く */
   .root [data-slot="scope"], .root [data-slot="kernels"] { display: none; }
+  .pMesh { left: 12px; right: 12px; top: 42%; }
+  .pMesh figure { width: 100%; }
+  .pTerm { place-items: start center; padding: 4vh 0 0; }
   .stackWrap { top: calc(var(--barh) + 17vh) !important; bottom: auto !important; }
   .desk .box { max-height: 34svh; }
   .osWide { width: 80vw; height: 14vw; }

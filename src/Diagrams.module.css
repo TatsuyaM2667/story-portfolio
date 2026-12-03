@@ -127,3 +127,22 @@
   .path { grid-template-columns: 1fr; gap: 18px; }
   .kernels { grid-template-columns: 1fr; }
 }
+
+.mesh { width: min(620px, 90vw); }
+.edge { stroke: var(--paper); stroke-width: 3; fill: none; }
+.edgeLabel { fill: var(--yellow); font: 700 11px var(--font-mono); letter-spacing: .15em; }
+.packet0 { fill: var(--ame); }
+.nodeName { font: 800 15px var(--font-mono); letter-spacing: .1em; fill: var(--ink); }
+.nodeSub { font: 600 10px var(--font-mono); fill: var(--ink); opacity: .75; }
+.n_paper { fill: var(--paper); } .n_yellow { fill: var(--yellow); } .n_ame { fill: var(--ame); } .n_red { fill: var(--red); }
+
+.term { margin: 0; background: var(--ink); color: var(--paper); border: 2px solid var(--ink); box-shadow: 10px 10px 0 var(--red); width: min(720px, 94vw); font-family: var(--font-mono); }
+.termBar { display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: #1c1c20; font: 600 11px/1 var(--font-mono); letter-spacing: .12em; }
+.termBar i { width: 10px; height: 10px; border-radius: 50%; background: var(--red); }
+.termBar i:nth-child(2) { background: var(--yellow); } .termBar i:nth-child(3) { background: var(--ame); }
+.termBar span { margin-left: 8px; opacity: .7; }
+.term pre { margin: 0; padding: 6px 14px; color: var(--ame); font: 400 min(2.4vw, 21px)/1 var(--font-mono); letter-spacing: 0; overflow: hidden; }
+.termCmd { display: block; padding: 8px 14px; color: var(--yellow); font: 600 min(2.6vw, 13px)/1.4 var(--font-mono); min-height: 1.4em; white-space: nowrap; overflow: hidden; }
+.termNow { display: flex; align-items: center; gap: 12px; padding: 4px 14px; font: 600 min(2.4vw, 11px)/1.4 var(--font-mono); letter-spacing: .08em; opacity: .85; }
+.termProg { flex: 1; height: 3px; background: rgba(243, 239, 230, .2); }
+.termProg i { display: block; height: 100%; background: var(--yellow); transform-origin: 0 50%; transform: scaleX(0); }
