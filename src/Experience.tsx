@@ -115,9 +115,9 @@ const $ = (k: string) => `[data-slot="${k}"]`;
 export function Experience() {
   const root = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
-  const [auto, setAuto] = useState(false);
+  const [auto, setAuto] = useState(!reducedMotion); // 既定でオン。動きを減らす設定の人にはオフ
 
-  // 自動スクロール（既定はオフ）。ホイール・タッチ・キー操作で止まり、タイムラインの終わりで止まる
+  // 自動スクロール（既定でオン）。ホイール・タッチ・キー操作で止まり、タイムラインの終わりで止まる
   useEffect(() => {
     const el = track.current;
     if (!auto || !el) return;
