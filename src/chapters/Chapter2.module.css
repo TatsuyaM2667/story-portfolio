@@ -1,0 +1,4 @@
+.stage { background: var(--red); }
+.intro { z-index: 4; }
+.mono { right: 6vw; top: 12vh; }
+@media (max-width: 767px) { .mono { right: auto; left: 5vw; top: 42vh; } }
