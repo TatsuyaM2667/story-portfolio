@@ -3,324 +3,427 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { S, COLORS } from './world/state';
 import { ProjectCard } from './components/ProjectCard';
-import { projects, GITHUB_PROFILE } from './data/projects';
+import { projects, GITHUB_PROFILE, type Project } from './data/projects';
 import { reducedMotion } from './hooks/useReducedMotion';
 import s from './Experience.module.css';
 
 const World = lazy(() => import('./world/World'));
 
-const SCENES = 12; // 1 場面 = タイムラインの 1 単位
-const VH_PER_SCENE = 130;
+const SCENES = 18; // タイムラインの長さ（単位）
+const VH_PER_UNIT = 170;
 
 const P = Object.fromEntries(projects.map((p) => [p.id, p]));
 
-/* ---------- 墨・雲・破れ紙の形（決定的に生成） ---------- */
+/** 上の黒帯に出す場面名（タイムラインの時刻 → 名前） */
+const CHAPTERS: [number, string][] = [
+  [0, '00 BOOT'], [1.2, '01 CORE'], [3.6, '— INDEX'], [4.4, '02 HARDWARE'], [6.0, '03 RADIO'], [7.8, '04 KERNEL'],
+  [9.4, '05 SOURCE'], [11.0, '06 LANGUAGE'], [12.4, '07 DISTRIBUTION'], [14.0, '08 COMPOSITOR'], [15.6, '09 NEXT'], [17.0, '— CREDITS'],
+];
+
+const INTRO = [
+  'tatsuya@ame ~ $ ./build --from-scratch',
+  '[ ok ] hardware   ESP32 / LoRa / CanSat',
+  '[ ok ] kernel     linux 6.x (clang, BORE)',
+  '[ ok ] userland   zig / odin / rust',
+  '[ .. ] compositor wonderland',
+];
+
+/* ---------- 形（決定的に生成） ---------- */
 
 function rng(seed: number) {
   return () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 }
 
-/** 下から湧く雲。丸の列を 4 段重ね、下は白で埋める */
-function cloudPath() {
-  const r = rng(11);
+/** 中心から放射するくさび（参考映像の、色の三角が広がる背景） */
+function burstPath(n = 14) {
   let d = '';
-  for (let row = 0; row < 4; row++) {
-    const y = 120 + row * 70;
-    for (let x = -60; x < 1080; x += 40 + r() * 70) {
-      const rad = 40 + r() * 70 - row * 6;
-      d += `M${x - rad} ${y} a${rad} ${rad} 0 1 1 ${rad * 2} 0 a${rad} ${rad} 0 1 1 ${-rad * 2} 0 `;
-    }
-  }
-  return d + 'M-100 260 H1100 V1400 H-100 Z';
-}
-
-/** 上から垂れる墨。ベタの下端に長短のしずく */
-function dripPath() {
-  const r = rng(5);
-  let d = 'M0 0 H1000 V560 ';
-  for (let x = 1000; x > 0;) {
-    const w = 18 + r() * 60, len = r() < 0.35 ? 120 + r() * 380 : 10 + r() * 50;
-    d += `L${x} 560 C${x} ${560 + len * 0.6} ${x - w * 0.1} ${560 + len} ${x - w / 2} ${560 + len} C${x - w * 0.9} ${560 + len} ${x - w} ${560 + len * 0.6} ${x - w} 560 `;
-    x -= w + r() * 40;
-  }
-  return d + 'L0 560 Z';
-}
-
-/** 墨しぶき。中心から放射状のとげと飛沫 */
-function splashPath() {
-  const r = rng(23);
-  let d = '';
-  const n = 46;
-  for (let i = 0; i <= n; i++) {
-    const a = (i / n) * Math.PI * 2;
-    const rad = 240 + (i % 3 === 0 ? 150 + r() * 260 : r() * 80);
-    d += `${i ? 'L' : 'M'}${(500 + Math.cos(a) * rad).toFixed(0)} ${(500 + Math.sin(a) * rad).toFixed(0)} `;
-  }
-  d += 'Z ';
-  for (let i = 0; i < 40; i++) {
-    const a = r() * Math.PI * 2, dist = 330 + r() * 170, rad = 4 + r() * 16;
-    const x = 500 + Math.cos(a) * dist, y = 500 + Math.sin(a) * dist;
-    d += `M${x - rad} ${y} a${rad} ${rad} 0 1 1 ${rad * 2} 0 a${rad} ${rad} 0 1 1 ${-rad * 2} 0 `;
+  for (let i = 0; i < n; i++) {
+    const a0 = (i / n) * Math.PI * 2, a1 = a0 + (Math.PI / n) * (0.35 + (i % 3) * 0.2);
+    d += `M500 500 L${500 + Math.cos(a0) * 900} ${500 + Math.sin(a0) * 900} L${500 + Math.cos(a1) * 900} ${500 + Math.sin(a1) * 900} Z `;
   }
   return d;
 }
 
-/** 破れ紙の上端（clip-path 用） */
-function tornClip() {
-  const r = rng(9);
-  const pts = ['0% 100%'];
-  for (let x = 0; x <= 100; x += 2 + r() * 3) pts.push(`${x.toFixed(1)}% ${(3 + r() * 5).toFixed(1)}%`);
-  pts.push('100% 4%', '100% 100%');
-  return `polygon(${pts.join(',')})`;
+/** {n/k} の星形多角形 */
+function starPath(n: number, k: number, r = 420) {
+  const pts = Array.from({ length: n }, (_, i) => {
+    const a = -Math.PI / 2 + (((i * k) % n) / n) * Math.PI * 2;
+    return `${(500 + Math.cos(a) * r).toFixed(1)} ${(500 + Math.sin(a) * r).toFixed(1)}`;
+  });
+  return `M${pts.join(' L')} Z`;
 }
 
-const BOOT = [
-  '[    0.000000] Linux version 6.x-ame (clang) #1 SMP PREEMPT_DYNAMIC',
-  '[    0.412071] sched: BORE scheduler enabled',
-  '[    1.096233] Run /sbin/init as init process',
-  '[  OK  ] ame-init (PID 1, written in Zig)',
-  '[  OK  ] Mounted Alpine rootfs',
-  '[  OK  ] Started ame-setup (TUI installer)',
-  'ame login: _',
-];
-
-const rgb = (hex: string) => {
-  const c = parseInt(hex.slice(1), 16);
-  return { r: ((c >> 16) & 255) / 255, g: ((c >> 8) & 255) / 255, b: (c & 255) / 255 };
-};
+/** 飛び散る丸（DOM） */
+function confetti(n = 26) {
+  const r = rng(4);
+  const cols = [COLORS.red, COLORS.yellow, COLORS.ame, COLORS.paper, COLORS.ink];
+  return Array.from({ length: n }, (_, i) => ({ x: r() * 100, y: r() * 100, s: 1.5 + r() * 9, c: cols[i % cols.length] }));
+}
 
 export function Experience() {
   const root = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
-  const clouds = useMemo(cloudPath, []);
-  const drips = useMemo(dripPath, []);
-  const splash = useMemo(splashPath, []);
-  const torn = useMemo(tornClip, []);
+  const burst = useMemo(() => burstPath(), []);
+  const star = useMemo(() => starPath(7, 3), []);
+  const star2 = useMemo(() => starPath(7, 2, 330), []);
+  const dots = useMemo(() => confetti(), []);
 
   useLayoutEffect(() => {
     const q = gsap.utils.selector(root);
+    const one = (sel: string) => q(sel)[0] as HTMLElement | undefined;
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({
         defaults: { ease: 'power2.inOut' },
-        scrollTrigger: { trigger: track.current, start: 'top top', end: 'bottom bottom', scrub: reducedMotion ? true : 1.1 },
+        scrollTrigger: { trigger: track.current, start: 'top top', end: 'bottom bottom', scrub: reducedMotion ? true : 1 },
       });
       const cam = (t: number, d: number, v: Partial<typeof S.cam>, ease = 'power2.inOut') => tl.to(S.cam, { ...v, duration: d, ease }, t);
       const cut = (t: number, v: Partial<typeof S.cam>) => tl.set(S.cam, v, t);
-      const bg = (t: number, d: number, hex: string) => tl.to(S.bg, { ...rgb(hex), duration: d }, t);
       const fog = (t: number, near: number, far: number) => tl.set(S.fog, { near, far }, t);
       const val = (t: number, d: number, v: Partial<typeof S>, ease = 'none') => tl.to(S, { ...v, duration: d, ease }, t);
-      const show = (sel: string, t: number, d = 0.25, from: gsap.TweenVars = {}) =>
+      const set = (t: number, v: Partial<typeof S>) => tl.set(S, v, t);
+      const under = (t: number, hex: string, d = 0.04) => tl.to(q('[data-under]'), { backgroundColor: hex, duration: d, ease: 'none' }, t);
+      const flash = (t: number, hex: string) => tl.fromTo(q('[data-flash]'), { autoAlpha: 1, backgroundColor: hex }, { autoAlpha: 0, duration: 0.12, ease: 'power2.out', immediateRender: false }, t); // 同じ要素に何度も使うので、作った時点では描かない
+      const show = (sel: string, t: number, d = 0.2, from: gsap.TweenVars = {}) =>
         tl.fromTo(q(sel), { autoAlpha: 0, ...from }, { autoAlpha: 1, x: 0, y: 0, xPercent: 0, yPercent: 0, scale: 1, rotate: 0, duration: d, ease: 'power3.out' }, t);
-      const hide = (sel: string, t: number, d = 0.15, to: gsap.TweenVars = {}) => tl.to(q(sel), { autoAlpha: 0, duration: d, ease: 'power2.in', ...to }, t);
+      const hide = (sel: string, t: number, d = 0.1, to: gsap.TweenVars = {}) => tl.to(q(sel), { autoAlpha: 0, duration: d, ease: 'power2.in', ...to }, t);
+      /** 大きな一文字ずつの見せ方（参考映像の「全」「部」） */
+      const slam = (sel: string, t: number, gap = 0.08) => {
+        tl.fromTo(q(`${sel} > *`), { autoAlpha: 0, scale: 2.2 }, { autoAlpha: 1, scale: 1, duration: 0.06, stagger: gap, ease: 'expo.out' }, t);
+      };
 
       // 初期状態
-      Object.assign(S.cam, { x: 3.5, y: 1.8, z: 10.5, tx: -0.4, ty: 2.4, tz: 0, fov: 40, roll: 0 });
-      Object.assign(S.bg, rgb(COLORS.paper));
-      Object.assign(S.fog, { near: 14, far: 34 });
-      Object.assign(S, { spin: 0, reach: 0, walk: 0, boot: 0, collapse: 0, door: 0, gather: 0 });
+      Object.assign(S.cam, { x: 0, y: 3, z: 17, tx: 0, ty: 3, tz: 0, fov: 40, roll: 0 });
+      Object.assign(S.fog, { near: 30, far: 60 });
+      Object.assign(S, { style: 1, floor: 0, spin: 0, pop: 0, reach: 0, speed: 0, boot: 0, tile: 0, gather: 0 });
 
-      /* 0 タイトル → 雲が湧いて白へ */
-      tl.to(q('[data-title]'), { scale: 1.12, yPercent: -18, duration: 0.9, ease: 'none' }, 0);
-      tl.fromTo(q('[data-clouds]'), { yPercent: 62 }, { yPercent: -48, duration: 1, ease: 'power1.in' }, 0.05);
-      hide('[data-scroll-hint]', 0.02, 0.1);
-      tl.set(q('[data-cover]'), { autoAlpha: 0 }, 1);
+      /* 00 BOOT — 黒地にロゴ。割れて、白く光る */
+      tl.fromTo(q('[data-intro] li'), { autoAlpha: 0 }, { autoAlpha: 1, stagger: 0.07, duration: 0.01 }, 0.02);
+      tl.to(q('[data-logo-a]'), { xPercent: -14, duration: 0.6, ease: 'power2.in' }, 0.5);
+      tl.to(q('[data-logo-b]'), { xPercent: 14, duration: 0.6, ease: 'power2.in' }, 0.5);
+      tl.to(q('[data-logo]'), { scale: 1.6, autoAlpha: 0, duration: 0.5, ease: 'power3.in' }, 0.7);
+      hide('[data-intro]', 0.9);
+      hide('[data-hint]', 0.05);
+      flash(1.15, COLORS.paper);
+      under(1.15, COLORS.paper);
 
-      /* 1 HARDWARE — 浮かぶ CanSat を見上げる */
-      cam(0.9, 1.05, { x: 1.2, y: 1.1, z: 8.2, tx: -0.2, ty: 2.6 });
-      val(0.9, 1.05, { spin: Math.PI * 1.2 });
-      show('[data-s1]', 1.2, 0.2, { y: 30 });
-      hide('[data-s1]', 1.85);
+      /* 01 CORE — 回る黒い球、くさび、飛び散る粒 */
+      cam(1.15, 2.4, { x: 4.5, y: 4.5, z: 10, tx: 0, ty: 3, tz: 0 });
+      val(1.15, 2.4, { spin: Math.PI * 2 });
+      show('[data-burst]', 1.15, 0.2, { scale: 0.4 });
+      tl.fromTo(q('[data-burst] svg'), { rotate: 0 }, { rotate: 160, duration: 2.4, ease: 'none' }, 1.15);
+      show('[data-core-v]', 1.35, 0.25, { y: 40 });
+      show('[data-core-en]', 1.45, 0.25, { y: 20 });
+      hide('[data-core-v]', 2.25);
+      hide('[data-core-en]', 2.25);
+      val(2.3, 0.9, { pop: 1 }, 'power2.out');
+      slam('[data-slam-1]', 2.4, 0.12);
+      hide('[data-slam-1]', 2.95, 0.06);
+      slam('[data-slam-2]', 3.0, 0.1);
+      hide('[data-slam-2]', 3.5, 0.06);
+      hide('[data-burst]', 3.55);
 
-      /* 2 赤い地で、手が ESP32 へ伸びる */
-      bg(1.95, 0.05, COLORS.red);
-      cut(2.0, { x: 0.2, y: 2.7, z: -112.5, tx: 0.5, ty: 1.3, tz: -120, fov: 38 });
-      fog(2.0, 7, 16);
-      cam(2.0, 1, { x: -0.6, y: 2.2, z: -114 }, 'none');
-      val(2.05, 0.65, { reach: 1 }, 'power2.out');
-      show('[data-waves]', 2.55, 0.25, { scale: 0.3 });
-      show('[data-s2]', 2.3, 0.2, { y: 30 });
-      hide('[data-s2]', 2.86, 0.1);
-      hide('[data-waves]', 2.86, 0.1);
+      /* — INDEX — 水色の地に、図形で章を並べる */
+      show('[data-menu]', 3.6, 0.05);
+      (['ring', 'minus', 'plus', 'diamond'] as const).forEach((k, i) => {
+        tl.fromTo(q(`[data-shape="${k}"]`), { autoAlpha: 0, scale: 0.2, rotate: -90 }, { autoAlpha: 1, scale: 1, rotate: 0, duration: 0.1, ease: 'back.out(2)' }, 3.62 + i * 0.18);
+        if (i < 3) tl.to(q(`[data-shape="${k}"]`), { autoAlpha: 0, scale: 1.6, duration: 0.05 }, 3.62 + i * 0.18 + 0.16);
+      });
+      tl.fromTo(q('[data-menu]'), { clipPath: 'inset(0% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 100% 0%)', duration: 0.18, ease: 'power3.in' }, 4.32);
 
-      /* 3 DEEPER — 階段を上る */
-      bg(2.95, 0.05, COLORS.paper);
-      cut(3.0, { x: 8.5, y: 1.8, z: -45, tx: 0, ty: 3.2, tz: -70, fov: 42 });
-      fog(3.0, 70, 160);
-      cam(3.0, 0.95, { x: 4, y: 5.2, z: -56, tx: 0, ty: 5.5, tz: -80 }, 'none');
-      val(3.02, 0.9, { walk: 0.999 });
-      show('[data-s3]', 3.2, 0.2, { y: 30 });
-      hide('[data-s3]', 3.85);
+      /* 02 HARDWARE — 浮かぶ CanSat を見上げる */
+      under(4.3, COLORS.paper);
+      set(4.3, { pop: 0 });
+      cut(4.35, { x: 3.5, y: 1.8, z: -59.5, tx: -0.4, ty: 2.4, tz: -70, fov: 40 });
+      fog(4.35, 14, 34);
+      cam(4.35, 1.6, { x: 1.2, y: 1.1, z: -61.8, tx: -0.2, ty: 2.6 }, 'none');
+      show('[data-target]', 4.5, 0.15, { scale: 2 });
+      show('[data-hw-v]', 4.55, 0.25, { y: 40 });
+      show('[data-hw]', 4.75, 0.2, { y: 30 });
+      hide('[data-target]', 5.85);
+      hide('[data-hw-v]', 5.85);
+      hide('[data-hw]', 5.85);
 
-      /* 4 KERNEL — 赤い太陽の前で膝をつく */
-      val(3.97, 0.02, { walk: 1 });
-      cam(3.95, 0.8, { x: 0.9, y: 5.6, z: -64.5, tx: 0, ty: 9.6, tz: -102, fov: 30 });
-      show('[data-s4-word]', 4.3, 0.15, { scale: 1.6 });
-      show('[data-s4]', 4.45, 0.2, { y: 30 });
-      hide('[data-s4-word]', 4.88, 0.1);
-      hide('[data-s4]', 4.88, 0.1);
+      /* 03 RADIO — 赤い地で、手が ESP32 へ伸びる → 画面が三つに割れる */
+      flash(5.95, COLORS.red);
+      under(5.95, COLORS.red);
+      set(5.97, { style: 0 });
+      cut(6.0, { x: 0.2, y: 2.7, z: -132.5, tx: 0.5, ty: 1.3, tz: -140, fov: 38 });
+      fog(6.0, 7, 16);
+      cam(6.0, 1.7, { x: -0.6, y: 2.2, z: -134 }, 'none');
+      val(6.05, 0.75, { reach: 1 }, 'power2.out');
+      show('[data-waves]', 6.6, 0.2, { scale: 0.3 });
+      show('[data-radio]', 6.3, 0.2, { y: 30 });
+      show('[data-split]', 6.98, 0.02);
+      hide('[data-split]', 7.6, 0.02);
+      tl.fromTo(q('[data-split] > div'), { yPercent: (i) => (i % 2 ? -100 : 100) }, { yPercent: 0, duration: 0.12, stagger: 0.05, ease: 'expo.out' }, 7.0);
+      tl.to(q('[data-split] > div'), { yPercent: (i) => (i % 2 ? 100 : -100), duration: 0.1, stagger: 0.04, ease: 'expo.in' }, 7.42);
+      hide('[data-waves]', 7.65);
+      hide('[data-radio]', 7.65);
 
-      /* 5 LINUX — アーチの回廊、赤い円盤の前の影 */
-      cut(5.0, { x: 0, y: 2.4, z: -168, tx: 0, ty: 3, tz: -220, fov: 44 });
-      fog(5.0, 14, 50);
-      cam(5.0, 0.95, { z: -195, y: 2.1 }, 'none');
-      show('[data-s5]', 5.35, 0.2, { y: 30 });
-      hide('[data-s5]', 5.82);
+      /* 04 KERNEL — 黒 → 赤。七芒星の前で、膝をつく影 */
+      flash(7.75, COLORS.ink);
+      under(7.75, COLORS.red);
+      set(7.77, { style: 1 });
+      cut(7.8, { x: 0, y: 1.6, z: -199, tx: 0, ty: 3.4, tz: -215, fov: 42 });
+      fog(7.8, 20, 40);
+      cam(7.8, 1.6, { y: 2.2, z: -202.5 }, 'none');
+      show('[data-star]', 7.82, 0.2, { scale: 0.3, rotate: -60 });
+      tl.fromTo(q('[data-star] svg'), { rotate: 0 }, { rotate: -50, duration: 1.6, ease: 'none' }, 7.8);
+      slam('[data-slam-3]', 8.05, 0.12);
+      hide('[data-slam-3]', 8.5, 0.06);
+      show('[data-kernel]', 8.6, 0.2, { y: 30 });
+      hide('[data-kernel]', 9.25);
+      hide('[data-star]', 9.3);
 
-      /* 6 墨が垂れて、赤い柱の広間へ（LFS） */
-      tl.fromTo(q('[data-drip]'), { yPercent: -110 }, { yPercent: 0, duration: 0.35, ease: 'power2.in' }, 5.85);
-      bg(6.15, 0.01, COLORS.ink);
-      cut(6.2, { x: 0, y: 1.2, z: -244, tx: 0, ty: 3.2, tz: -290, fov: 46, roll: 0.03 });
-      fog(6.2, 6, 30);
-      cam(6.2, 0.8, { x: 1.2, y: 1.7, z: -263, roll: -0.02 }, 'none');
-      tl.to(q('[data-drip]'), { yPercent: 110, duration: 0.35, ease: 'power2.in' }, 6.22);
-      show('[data-s6]', 6.45, 0.2, { y: 30 });
-      hide('[data-s6]', 6.9, 0.08);
+      /* 05 SOURCE — 光の線が流れるトンネル（LFS） */
+      flash(9.35, COLORS.paper);
+      under(9.35, COLORS.ink);
+      cut(9.4, { x: 0, y: 3, z: -292, tx: 0, ty: 3, tz: -340, fov: 55, roll: 0 });
+      fog(9.4, 20, 70);
+      cam(9.4, 1.6, { z: -298, roll: 0.25 }, 'none');
+      val(9.4, 0.6, { speed: 1 }, 'power2.in');
+      show('[data-src-title]', 9.55, 0.15, { scale: 1.4 });
+      const counter = one('[data-counter]');
+      const pkg = { n: 0 };
+      tl.to(pkg, { n: 94, duration: 1.3, ease: 'none', onUpdate: () => { if (counter) counter.textContent = String(Math.round(pkg.n)).padStart(3, '0'); } }, 9.5);
+      show('[data-src]', 9.9, 0.2, { y: 30 });
+      hide('[data-src-title]', 10.85);
+      hide('[data-src]', 10.85);
 
-      /* 7 LANGUAGE — 祭壇と三本の碑 */
-      bg(6.95, 0.05, COLORS.red);
-      cut(7.0, { x: 0, y: 3.4, z: -306, tx: 0, ty: 2.2, tz: -326, fov: 40, roll: 0 });
-      fog(7.0, 12, 30);
-      cam(7.0, 1, { y: 2.8, z: -312 }, 'none');
-      show('[data-langs] span', 7.15, 0.2, { y: 60 });
-      tl.to(q('[data-langs] span'), { stagger: 0.08, color: COLORS.paper, duration: 0.1 }, 7.35);
-      show('[data-s7]', 7.4, 0.2, { y: 40 });
-      hide('[data-s7]', 7.88, 0.1);
-      hide('[data-langs]', 7.88, 0.1);
+      /* 06 LANGUAGE — 一語ずつ、色ごと切り替える */
+      ([['zig', COLORS.yellow], ['odin', COLORS.paper], ['rust', COLORS.red]] as const).forEach(([k, c], i) => {
+        const t0 = 11.0 + i * 0.32;
+        under(t0, c, 0.01);
+        tl.fromTo(q(`[data-lang="${k}"]`), { autoAlpha: 0, scale: 1.8 }, { autoAlpha: 1, scale: 1, duration: 0.08, ease: 'expo.out' }, t0);
+        tl.to(q(`[data-lang="${k}"]`), { autoAlpha: 0, duration: 0.04 }, t0 + 0.28);
+      });
+      val(11.0, 1.3, { speed: 0.3 });
+      under(11.96, COLORS.ink, 0.01);
+      show('[data-lang-box]', 12.0, 0.15, { y: 30 });
+      hide('[data-lang-box]', 12.32);
 
-      /* 8 AME — 中央の碑が起動する */
-      cam(7.95, 0.5, { x: 0, y: 2.8, z: -317.5, tx: 0, ty: 2.4, tz: -326 });
-      val(8.1, 0.08, { boot: 1 }, 'power3.out');
-      show('[data-boot]', 8.1, 0.08);
-      tl.fromTo(q('[data-boot] li'), { autoAlpha: 0 }, { autoAlpha: 1, stagger: 0.04, duration: 0.02 }, 8.12);
-      hide('[data-boot]', 8.45, 0.08);
-      show('[data-ame]', 8.48, 0.08);
-      tl.fromTo(q('[data-splash]'), { scale: 0.2, rotate: -20 }, { scale: 1, rotate: 0, duration: 0.25, ease: 'expo.out' }, 8.5);
-      show('[data-ame-title]', 8.55, 0.2, { y: 60 });
-      show('[data-ame-card]', 8.65, 0.2, { y: 40 });
-      tl.to(q('[data-ame]'), { yPercent: -100, duration: 0.22, ease: 'power3.in' }, 8.9);
+      /* 07 DISTRIBUTION — CRT が起動する → Ame. */
+      flash(12.38, COLORS.red);
+      under(12.38, COLORS.red);
+      set(12.4, { style: 0 });
+      cut(12.4, { x: 1.2, y: 3.1, z: -373, tx: 0, ty: 2.4, tz: -380, fov: 36, roll: 0 });
+      fog(12.4, 14, 30);
+      cam(12.4, 1.0, { x: -0.3, y: 2.6, z: -374.2 }, 'none');
+      val(12.45, 0.75, { boot: 1 });
+      show('[data-crt-label]', 12.5, 0.15, { y: 20 });
+      hide('[data-crt-label]', 13.3);
+      flash(13.4, COLORS.ame);
+      show('[data-ame]', 13.42, 0.05);
+      tl.fromTo(q('[data-ame-dots] i'), { scale: 0 }, { scale: 1, duration: 0.15, stagger: 0.008, ease: 'back.out(3)' }, 13.45);
+      show('[data-ame-title]', 13.45, 0.15, { scale: 1.5 });
+      show('[data-ame-box]', 13.55, 0.15, { y: 30 });
+      tl.fromTo(q('[data-ame]'), { clipPath: 'inset(0% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 100%)', duration: 0.15, ease: 'power3.in' }, 13.92);
 
-      /* 9 WONDERLAND — 柱が崩れる */
-      cut(8.95, { x: 0, y: 3, z: -426, tx: 0, ty: 3.4, tz: -452, fov: 44 });
-      fog(8.95, 16, 40);
-      cam(8.95, 1, { y: 2.2, z: -431 }, 'none');
-      val(9.1, 0.7, { collapse: 1 });
-      show('[data-wl-title]', 9.1, 0.2, { scale: 1.3 });
-      show('[data-s9]', 9.35, 0.2, { y: 40 });
-      hide('[data-wl-title]', 9.88, 0.1);
-      hide('[data-s9]', 9.88, 0.1);
+      /* 08 COMPOSITOR — 散らばった窓が並び直す */
+      under(13.95, COLORS.paper);
+      set(13.95, { style: 1 });
+      cut(14.0, { x: 0, y: 3.8, z: -436, tx: 0, ty: 3.4, tz: -450, fov: 46 });
+      fog(14.0, 20, 40);
+      cam(14.0, 1.5, { y: 3.4, z: -438 }, 'none');
+      val(14.05, 0.9, { tile: 1 }, 'power2.inOut');
+      show('[data-wl-title]', 14.1, 0.12, { scale: 1.3 });
+      show('[data-wl]', 14.7, 0.2, { y: 30 });
+      hide('[data-wl-title]', 15.45);
+      hide('[data-wl]', 15.45);
 
-      /* 10 GATHER — 神殿の扉が開き、人が集まる */
-      bg(9.95, 0.05, COLORS.paper);
-      cut(10.0, { x: 2.5, y: 2.2, z: -497, tx: 0, ty: 3.2, tz: -520, fov: 46 });
-      fog(10.0, 20, 55);
-      cam(10.0, 1, { x: 0, y: 3.4, z: -500 }, 'none');
-      val(10.05, 0.8, { gather: 1 });
-      val(10.3, 0.5, { door: 1 }, 'power2.inOut');
-      show('[data-s10]', 10.4, 0.2, { y: 30 });
-      hide('[data-s10]', 10.92, 0.08);
+      /* 09 NEXT — 黒地を、人が歩いて集まってくる */
+      flash(15.55, COLORS.paper);
+      under(15.55, COLORS.ink);
+      cut(15.6, { x: 2.6, y: 2.4, z: -500, tx: 0, ty: 3, tz: -525, fov: 44 });
+      fog(15.6, 25, 50);
+      cam(15.6, 1.3, { x: 0, y: 3.2, z: -503 }, 'none');
+      val(15.62, 1.2, { gather: 1 });
+      slam('[data-slam-4]', 15.75, 0.1);
+      hide('[data-slam-4]', 16.25, 0.06);
+      show('[data-next]', 16.3, 0.2, { y: 30 });
+      hide('[data-next]', 16.9);
 
-      /* 11 破れた赤い紙に大見出し、作品一覧 */
-      tl.fromTo(q('[data-end]'), { yPercent: 100 }, { yPercent: 0, duration: 0.4, ease: 'power3.out' }, 10.9);
-      show('[data-end-head] span', 11.15, 0.2, { yPercent: 100 });
-      show('[data-end-list]', 11.35, 0.2, { y: 40 });
-      tl.set({}, {}, SCENES); // 最後の場面を読む余白
+      /* — CREDITS — 黒地にスタッフロール */
+      show('[data-credits]', 16.95, 0.08);
+      tl.fromTo(q('[data-roll]'), { yPercent: 30 }, { yPercent: -100, duration: 1.0, ease: 'none' }, 17.0);
+      tl.set({}, {}, SCENES);
+
+      // 黒帯の場面名・タイムコード・進み具合
+      const label = one('[data-chapter]');
+      const tc = one('[data-tc]');
+      const bar = one('[data-progress]');
+      tl.eventCallback('onUpdate', () => {
+        const time = tl.time();
+        const ch = CHAPTERS.filter(([t0]) => t0 <= time + 0.001).pop();
+        if (label && ch && label.textContent !== ch[1]) label.textContent = ch[1];
+        const sec = time * 10;
+        if (tc) tc.textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}:${String(Math.floor((sec % 1) * 24)).padStart(2, '0')}`;
+        if (bar) bar.style.transform = `scaleX(${time / SCENES})`;
+      });
     }, root);
     return () => ctx.revert();
   }, []);
 
   return (
     <div ref={root} className={s.root}>
+      <div className={s.under} data-under aria-hidden="true">
+        <div className={s.burst} data-burst>
+          <svg viewBox="0 0 1000 1000"><path d={burst} fill={COLORS.red} /><circle cx="500" cy="500" r="300" fill={COLORS.ame} opacity=".85" /></svg>
+        </div>
+        <div className={s.star} data-star>
+          <svg viewBox="0 0 1000 1000" fill="none" stroke={COLORS.ink}>
+            <circle cx="500" cy="500" r="455" strokeWidth="3" strokeDasharray="2 12" />
+            <path d={star} strokeWidth="4" /><path d={star2} strokeWidth="2" />
+            <circle cx="500" cy="500" r="120" fill={COLORS.ink} opacity=".25" />
+          </svg>
+        </div>
+        {(['zig', 'odin', 'rust'] as const).map((k) => <p key={k} className={`${s.lang} ${s[k]}`} data-lang={k}>{k}</p>)}
+      </div>
+
       <div className={s.canvas} aria-hidden="true">
         <Suspense fallback={null}><World /></Suspense>
       </div>
 
       <div className={s.overlay}>
-        {/* 0 タイトル */}
-        <section className={s.cover} data-cover aria-label="タイトル">
-          <h1 className={s.title} data-title>
-            TATSUYA<small className={s.titleAfter}>BUILD FROM SCRATCH</small>
-            <span className={s.titleSub}>金属から、窓まで。全部の層を、自分の手で。</span>
-          </h1>
-          <p className={s.scrollHint} data-scroll-hint>SCROLL ↓</p>
-          <svg className={s.clouds} data-clouds viewBox="0 0 1000 1400" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
-            <path d={clouds} fill={COLORS.ink} stroke={COLORS.ink} strokeWidth="7" />
-            <path d={clouds} fill={COLORS.paper} />
-          </svg>
-        </section>
+        {/* 00 BOOT */}
+        <ol className={s.intro} data-intro aria-hidden="true">{INTRO.map((l) => <li key={l}>{l}</li>)}</ol>
+        <h1 className={s.logo} data-logo>
+          <span className={s.glitch} data-text="TATSU" data-logo-a>TATSU</span><span className={s.glitch} data-text="YA" data-logo-b>YA</span>
+          <small>BUILD FROM SCRATCH — 作って、理解する。</small>
+        </h1>
+        <p className={s.hint} data-hint>SCROLL ↓</p>
 
-        <Box data="s1" k="01 / HARDWARE" title="空き缶サイズの衛星から。" right>
-          最初につくったのは、空から落として自分で降りてくる CanSat。<br />宇宙甲子園 CanSat 部門、全国準優勝。
+        {/* 01 CORE */}
+        <p className={s.vertical} data-core-v>金属から、<br />窓まで。</p>
+        <p className={s.en} data-core-en>from metal to the window — every layer, by hand.</p>
+        <p className={s.slam} data-slam-1 aria-label="作る"><span>作</span><span>る</span></p>
+        <p className={`${s.slam} ${s.slamRed}`} data-slam-2 aria-label="理解する"><span>理</span><span>解</span><span>す</span><span>る</span></p>
+
+        {/* INDEX */}
+        <div className={s.menu} data-menu aria-hidden="true">
+          <Shape k="ring" n="02" label="HARDWARE" />
+          <Shape k="minus" n="03" label="RADIO" />
+          <Shape k="plus" n="04" label="KERNEL" />
+          <Shape k="diamond" n="05+" label="SOURCE → NEXT" />
+        </div>
+
+        {/* 02 HARDWARE */}
+        <div className={s.target} data-target aria-hidden="true"><i /><span>TARGET / CANSAT<br />ALT 0312m  VEL -5.2m/s</span></div>
+        <p className={s.vertical} data-hw-v>空き缶の、<br />衛星。</p>
+        <Box data="hw" k="02 / HARDWARE" title="空から落とす、手のひらの衛星。" right>
+          最初につくったのは CanSat。マイコンとセンサーと電池を缶に詰め、自分で降りてくる衛星。<br />
+          <b>宇宙甲子園 CanSat 部門 全国準優勝。</b>
         </Box>
 
+        {/* 03 RADIO */}
         <div className={s.waves} data-waves aria-hidden="true"><i /><i /><i /><i /></div>
-        <Box data="s2" k="02 / RADIO" title="電波に、手を伸ばす。">
-          ESP32、LoRa、WiFi、BLE。小さな基板どうしをつないで、考えさせる。
-          <Cards ids={['esp32-ai-server', 'lora-rc-car', 'ttgo-rf-toolkit']} />
+        <Box data="radio" k="03 / RADIO" title="電波に、手を伸ばす。">
+          小さな基板どうしをつないで、考えさせる。
+          <Chips ids={['esp32-ai-server', 'lora-rc-car', 'ttgo-rf-toolkit']} />
         </Box>
-
-        <Box data="s3" k="03 / DEEPER" title="もっと、下の層へ。" right>動かしているものの中身を、知りたくなった。</Box>
-
-        <p className={s.bigWord} data-s4-word>KERNEL.</p>
-        <Box data="s4" k="04 / KERNEL" title="全部、ここで動いていた。">スケジューラ、メモリ、割り込み。読むほど、組みたくなる。</Box>
-
-        <Box data="s5" k="05 / LINUX" title="Linux を、知った。" right>使う側から、つくる側へ。</Box>
-
-        <svg className={s.drip} data-drip viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
-          <path d={drips} fill={COLORS.ink} />
-        </svg>
-        <Box data="s6" k="06 / FROM SCRATCH" title="ソースから、一つずつ。" dark>
-          Linux From Scratch。ツールチェーンもカーネルも、自分で積み上げて起動まで。
-          <Cards ids={['lfs']} />
-        </Box>
-
-        <p className={s.langs} data-langs aria-label="使っている言語"><span>Zig</span><span>Odin</span><span>Rust</span></p>
-        <div className={s.cardsRow} data-s7>
-          <p className={s.lead}>07 / LANGUAGE — 言葉そのものも、つくる。</p>
-          <Cards ids={['nagiscript', 'terminal-pixel-animation']} />
+        <div className={s.split} data-split aria-hidden="true">
+          <div><b>LoRa</b><span>920MHz / long range</span></div>
+          <div><b>WiFi</b><span>2.4GHz / ESP32</span></div>
+          <div><b>BLE</b><span>scan / advertise</span></div>
         </div>
 
-        <ol className={s.boot} data-boot aria-label="Ame Linux の起動ログ">
-          {BOOT.map((l) => <li key={l}>{l}</li>)}
-        </ol>
+        {/* 04 KERNEL */}
+        <p className={`${s.slam} ${s.slamInk}`} data-slam-3 aria-label="中身"><span>中</span><span>身</span></p>
+        <Box data="kernel" k="04 / KERNEL" title="動かしているものの、中身。" dark>
+          スケジューラ、メモリ、割り込み。全部、Linux の中で動いていた。使う側から、つくる側へ。
+        </Box>
+
+        {/* 05 SOURCE */}
+        <h2 className={`${s.srcTitle} ${s.glitch}`} data-src-title data-text="LINUX FROM SCRATCH">LINUX FROM SCRATCH</h2>
+        <Box data="src" k="05 / SOURCE" title="ソースから、一つずつ。" dark>
+          ツールチェーンも、カーネルも、自分で積み上げて起動まで。<span className={s.counter}>PKG <b data-counter>000</b> / 094</span>
+          <Chips ids={['lfs']} />
+        </Box>
+
+        {/* 06 LANGUAGE */}
+        <Box data="lang-box" k="06 / LANGUAGE" title="言葉そのものも、つくる。" right dark>
+          <Chips ids={['nagiscript', 'terminal-pixel-animation']} />
+        </Box>
+
+        {/* 07 DISTRIBUTION */}
+        <p className={s.crtLabel} data-crt-label>BOOTING …</p>
         <section className={s.ame} data-ame aria-label="Ame Linux">
-          <svg className={s.splash} data-splash viewBox="0 0 1000 1000" aria-hidden="true"><path d={splash} fill={COLORS.ink} /></svg>
-          <h2 className={s.ameTitle} data-ame-title><small>08 / DISTRIBUTION — 全部を組んだ OS に、名前をつけた。</small>Ame.</h2>
-          <div className={s.ameCard} data-ame-card><Cards ids={['ame-build']} /></div>
+          <div className={s.ameDots} data-ame-dots aria-hidden="true">
+            {dots.map((d, i) => <i key={i} style={{ left: `${d.x}%`, top: `${d.y}%`, width: `${d.s}vmin`, height: `${d.s}vmin`, background: d.c }} />)}
+          </div>
+          <h2 className={s.ameTitle} data-ame-title><small>07 / DISTRIBUTION — 全部を組んだ OS に、名前をつけた。</small>Ame.</h2>
+          <Box data="ame-box" k="AME LINUX" title="Zig の PID1 で起動する。" right><Chips ids={['ame-build']} /></Box>
         </section>
 
-        <h2 className={s.wlTitle} data-wl-title>WONDER<br />LAND</h2>
-        <div className={s.cardsRow} data-s9>
-          <p className={s.lead}>09 / COMPOSITOR — 壊して、窓を並べ直す。</p>
-          <Cards ids={['wonderland', 'wonderland-bg']} />
-        </div>
-
-        <Box data="s10" k="10 / NEXT" title="集う場所を、つくる。" right>
-          次の扉は、ブラウザ。記憶し、所有し、改造できる。
-          <Cards ids={['kasumi']} />
+        {/* 08 COMPOSITOR */}
+        <h2 className={`${s.wlTitle} ${s.glitch}`} data-wl-title data-text="WONDERLAND">WONDERLAND</h2>
+        <Box data="wl" k="08 / COMPOSITOR" title="窓を、並べ直す。">
+          自作の Wayland コンポジタと、壁紙デーモン。
+          <Chips ids={['wonderland', 'wonderland-bg']} />
         </Box>
 
-        <section className={s.end} data-end style={{ clipPath: torn }} aria-label="作品一覧">
-          <h2 className={s.endHead} data-end-head>
-            <span>BUILD FROM SCRATCH.</span><span>UNDERSTAND DEEPER.</span>
-          </h2>
-          <div className={s.endList} data-end-list>
-            {projects.map((p) => <ProjectCard key={p.id} project={p} />)}
-            <a className={s.github} href={GITHUB_PROFILE} target="_blank" rel="noopener noreferrer">GITHUB で全部を見る →</a>
+        {/* 09 NEXT */}
+        <p className={`${s.slam} ${s.slamPaper}`} data-slam-4 aria-label="次へ"><span>次</span><span>へ</span></p>
+        <Box data="next" k="09 / NEXT" title="集う場所を、つくる。" right dark>
+          次の層は、ブラウザ。記憶し、所有し、改造できる。
+          <Chips ids={['kasumi']} />
+        </Box>
+
+        {/* CREDITS */}
+        <section className={s.credits} data-credits aria-label="クレジット">
+          <div className={s.roll} data-roll>
+            <p className={s.rollHead}>TATSUYA — BUILD FROM SCRATCH</p>
+            {projects.map((p) => <p key={p.id}><span>{p.tags.slice(0, 2).join(' / ')}</span>{p.title}</p>)}
+            <p><span>models</span>Blender（cloth simulation）</p>
+            <p><span>engine</span>three.js / GSAP / Lenis</p>
+            <p className={s.rollHead}>THANK YOU FOR WATCHING ↓</p>
           </div>
         </section>
+
+        <div className={s.flash} data-flash aria-hidden="true" />
       </div>
 
-      <header className={s.bar}>
-        <span className={s.mark} aria-hidden="true">T</span>
-        <a href={GITHUB_PROFILE} target="_blank" rel="noopener noreferrer">GITHUB</a>
+      {/* 黒帯と計器表示 */}
+      <header className={`${s.bar} ${s.top}`}>
+        <span className={s.mark}>TATSUYA.SYS</span>
+        <span data-chapter>00 BOOT</span>
+        <a href={GITHUB_PROFILE} target="_blank" rel="noopener noreferrer">GITHUB ↗</a>
       </header>
+      <div className={`${s.bar} ${s.bottom}`} aria-hidden="true">
+        <span data-tc>00:00:00</span>
+        <span className={s.progress}><i data-progress /></span>
+        <span>REC ●</span>
+      </div>
 
-      <div ref={track} style={{ height: `${SCENES * VH_PER_SCENE}vh` }} aria-hidden="true" />
+      <div ref={track} style={{ height: `${SCENES * VH_PER_UNIT}vh` }} aria-hidden="true" />
+
+      {/* 作品一覧は固定画面の外。普通のページとして最後まで読める */}
+      <section className={s.works} aria-label="作品一覧">
+        <h2 className={s.worksHead}><span>BUILD FROM SCRATCH.</span><span>UNDERSTAND DEEPER.</span></h2>
+        <div className={s.worksGrid}>
+          {projects.map((p) => <ProjectCard key={p.id} project={p} />)}
+          <a className={s.github} href={GITHUB_PROFILE} target="_blank" rel="noopener noreferrer">GITHUB で全部を見る →</a>
+        </div>
+      </section>
     </div>
   );
 }
 
-/** 参考の「説明の小箱」にあたる注釈ボックス */
+function Shape({ k, n, label }: { k: 'ring' | 'minus' | 'plus' | 'diamond'; n: string; label: string }) {
+  return (
+    <div className={s.shape} data-shape={k}>
+      <svg viewBox="0 0 200 200">
+        {k === 'ring' && <><circle cx="100" cy="100" r="62" fill="none" stroke={COLORS.red} strokeWidth="14" />{[0, 90, 180, 270].map((a) => <circle key={a} cx={100 + Math.cos((a * Math.PI) / 180) * 62} cy={100 + Math.sin((a * Math.PI) / 180) * 62} r="13" fill={COLORS.yellow} stroke={COLORS.paper} strokeWidth="4" />)}</>}
+        {k === 'minus' && <><circle cx="100" cy="100" r="86" fill={COLORS.paper} /><rect x="64" y="94" width="72" height="12" fill={COLORS.red} /><circle cx="100" cy="34" r="9" fill={COLORS.ame} /></>}
+        {k === 'plus' && <><rect x="92" y="30" width="16" height="140" rx="8" fill={COLORS.paper} /><rect x="30" y="92" width="140" height="16" rx="8" fill={COLORS.paper} />{[[55, 55], [145, 55], [55, 145], [145, 145]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="9" fill={COLORS.red} />)}</>}
+        {k === 'diamond' && <><rect x="55" y="55" width="90" height="90" transform="rotate(45 100 100)" fill={COLORS.yellow} /><rect x="78" y="78" width="44" height="44" transform="rotate(45 100 100)" fill={COLORS.ame} /></>}
+      </svg>
+      <p><b>{n}</b>{label}</p>
+    </div>
+  );
+}
+
+/** 注釈ボックス。中身が多くても画面からはみ出さない（中でスクロール） */
 function Box({ data, k, title, children, right, dark }: { data: string; k: string; title: string; children: React.ReactNode; right?: boolean; dark?: boolean }) {
   return (
     <aside className={`${s.box} ${right ? s.right : ''} ${dark ? s.dark : ''}`} {...{ [`data-${data}`]: '' }}>
@@ -331,8 +434,28 @@ function Box({ data, k, title, children, right, dark }: { data: string; k: strin
   );
 }
 
-function Cards({ ids }: { ids: string[] }) {
-  return <div className={s.cards}>{ids.map((id) => P[id] && <ProjectCard key={id} project={P[id]} />)}</div>;
+const STATUS: Record<Project['status'], string> = { released: '完成', wip: '制作中', planned: '構想' };
+
+/** 場面の中で見せる小さな作品タグ。詳しいカードは最後の一覧に出す */
+function Chips({ ids }: { ids: string[] }) {
+  return (
+    <ul className={s.chips}>
+      {ids.map((id) => {
+        const p = P[id];
+        if (!p) return null;
+        return (
+          <li key={id}>
+            <span className={s.chipStatus}>{STATUS[p.status]}</span>
+            <b>{p.title}</b>
+            <em>{p.summary}</em>
+            {p.repo
+              ? <a href={p.repo} target="_blank" rel="noopener noreferrer" aria-label={`${p.title} の GitHub リポジトリ（新しいタブ）`}>GITHUB ↗</a>
+              : <span className={s.chipOff}>COMING SOON</span>}
+          </li>
+        );
+      })}
+    </ul>
+  );
 }
 
 ScrollTrigger.config({ ignoreMobileResize: true });

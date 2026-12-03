@@ -11,7 +11,7 @@ uniform sampler2D tNormal;
 uniform vec2 res;
 uniform vec3 uBg, uInk, uPaper;
 uniform float near, far, lite;
-uniform float fogNear, fogFar, pxScale;
+uniform float fogNear, fogFar, pxScale, uStyle;
 uniform vec3 uRed, uYellow, uAme;
 varying vec2 vUv;
 
@@ -59,9 +59,11 @@ void main() {
   }
 
   vec3 col;
+  float alpha = 1.0;
   float depth = texture2D(tDepth, vUv).x;
   if (depth >= 0.99999) {
     col = uBg;
+    alpha = 0.0; // 背景は透かして、下の DOM（くさび・図形・大きな文字）を見せる
   } else {
     vec3 c = texture2D(tColor, vUv).rgb;
     float hi = max(c.r, max(c.g, c.b));
@@ -77,11 +79,18 @@ void main() {
     ink = max(ink, hatch(p, 0.0, 3.6, clamp((0.36 - l) / 0.22, 0.0, 1.0) * 1.9, wob));
     ink = max(ink, smoothstep(0.12, 0.04, l));
     vec3 base = accent ? pick(c) : uPaper;
-    col = mix(base, uInk, ink);
-    // 遠くは背景色に溶かす（空気遠近）
-    col = mix(col, uBg, smoothstep(fogNear, fogFar, dc));
+    vec3 etch = mix(base, uInk, ink);
+    // 網点（45° の格子。暗いほど点が大きい）
+    vec2 q = mat2(0.7071, -0.7071, 0.7071, 0.7071) * p / 6.0;
+    float r = sqrt(clamp(0.92 - l, 0.0, 1.0)) * 0.66;
+    float dots = 1.0 - smoothstep(r - 0.07, r + 0.07, length(fract(q) - 0.5));
+    dots = max(dots * step(0.0, 0.8 - l), smoothstep(0.1, 0.04, l));
+    vec3 pop = mix(base, uInk, dots);
+    col = mix(etch, pop, uStyle);
+    // 遠くは透かして、下の DOM の背景に溶かす（空気遠近）
+    alpha = 1.0 - smoothstep(fogNear, fogFar, dc);
   }
-  gl_FragColor = vec4(col, 1.0);
+  gl_FragColor = vec4(col * alpha, alpha);
   #include <colorspace_fragment>
 }`;
 
@@ -106,6 +115,7 @@ export class ComicPass {
     fogNear: { value: 30 },
     fogFar: { value: 60 },
     pxScale: { value: 1 },
+    uStyle: { value: 0 }, // 0 = 銅版画の斜線, 1 = 網点
     uInk: { value: new THREE.Color('#0b0b0d') },
     uPaper: { value: new THREE.Color('#f3efe6') },
     near: { value: 0.1 },

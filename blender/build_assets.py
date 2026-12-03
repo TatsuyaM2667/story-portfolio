@@ -1,7 +1,7 @@
 """
-サイトで使う 3D モデルを作って public/models/world.glb に書き出す。
+サイトで使うデジタルな小道具の 3D モデルを作って public/models/world.glb に書き出す。
 実行: blender -b --python blender/build_assets.py
-オブジェクト名がそのままサイト側の参照名になる（Column, Arch, Stairs, Temple, DoorL, ...）。
+オブジェクト名がそのままサイト側の参照名になる（Core, Ring, Chip, CRT, Window, Cursor, CanSat, ESP32 ...）。
 """
 import bpy, bmesh, math, os, random
 from mathutils import Vector, Matrix
@@ -62,185 +62,128 @@ def box(bm, cx, cy, cz, sx, sy, sz):
     return r["verts"]
 
 
-# ---------------------------------------------------------------- 円柱（ドーリア式、20 本の溝とエンタシス）
-H = 6.0
-FLUTES = 20
 
-
-def shaft_radius(z):
-    h = z / H
-    return 0.42 - 0.07 * h + 0.018 * math.sin(math.pi * h)
-
-
-def flute(t, z):
-    return 1.0 - 0.045 * (0.5 + 0.5 * math.cos(FLUTES * t)) ** 2
-
-
-def column_base_capital(bm):
-    lathe(bm, [(0.62, 0.0), (0.62, 0.16), (0.56, 0.2), (0.53, 0.26), (0.5, 0.32), (0.46, 0.36)], segs=64)
-    lathe(bm, [(0.36, H - 0.32), (0.4, H - 0.26), (0.5, H - 0.16), (0.56, H - 0.1), (0.56, H - 0.06)], segs=64)
-    box(bm, 0, 0, H + 0.06, 1.22, 1.22, 0.2)
-
-
-def make_column():
+# ---------------------------------------------------------------- コア（パネルの溝と凹凸のある球）
+def make_core():
     bm = bmesh.new()
-    column_base_capital(bm)
-    lathe(bm, [(shaft_radius(z), 0.34 + z * (H - 0.68) / H) for z in [H * i / 28 for i in range(29)]], segs=160, radial=flute)
-    return link("Column", bm, bevel=0.01)
+    bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1.0)
+    faces = [f for f in bm.faces if random.random() < 0.55]
+    r = bmesh.ops.inset_individual(bm, faces=faces, thickness=0.018, depth=0.0)
+    for f in faces:  # パネルを出したり沈めたりする
+        d = random.choice((-0.035, 0.025, 0.05))
+        for v in f.verts:
+            v.co += v.co.normalized() * d
+    link("Core", bm, smooth_angle=20)
 
 
-def make_broken_column(pieces=6):
-    """崩れる柱。高さ方向にギザギザの断面で分割した破片（Frag_0..）を返す"""
-    cuts = [0.34] + sorted(random.uniform(0.9, H - 0.6) for _ in range(pieces - 1)) + [H - 0.34]
-    segs = 96
-    jag = [[(random.uniform(-0.22, 0.22) if 0 < k < pieces else 0) for _ in range(segs)] for k in range(pieces + 1)]
-    # 断面のギザギザをなめらかにする
-    for k in range(pieces + 1):
-        row = jag[k]
-        jag[k] = [(row[i - 1] + 2 * row[i] + row[(i + 1) % segs]) / 4 for i in range(segs)]
-    for k in range(pieces):
-        bm = bmesh.new()
-        z0, z1 = cuts[k], cuts[k + 1]
-        rings = []
-        for s in range(9):
-            f = s / 8
-            ring = []
-            for i in range(segs):
-                t = 2 * math.pi * i / segs
-                zb = z0 + jag[k][i]
-                zt = z1 + jag[k + 1][i]
-                z = zb + (zt - zb) * f
-                r = shaft_radius(z) * flute(t, z)
-                ring.append(bm.verts.new((r * math.cos(t), r * math.sin(t), z)))
-            rings.append(ring)
-        for a, b in zip(rings, rings[1:]):
-            for i in range(segs):
-                j = (i + 1) % segs
-                bm.faces.new((a[i], a[j], b[j], b[i]))
-        bm.faces.new(list(reversed(rings[0])))
-        bm.faces.new(rings[-1])
-        if k == 0:
-            lathe(bm, [(0.62, 0.0), (0.62, 0.16), (0.56, 0.2), (0.5, 0.3), (0.46, 0.36)], segs=64)
-        if k == pieces - 1:
-            lathe(bm, [(0.36, H - 0.32), (0.5, H - 0.16), (0.56, H - 0.06)], segs=64)
-            box(bm, 0, 0, H + 0.06, 1.22, 1.22, 0.2)
-        ob = link(f"Frag_{k}", bm, smooth_angle=30)
-        # 原点を破片の中心に（崩れるときの回転軸）
-        bpy.context.view_layer.objects.active = ob
-        ob.select_set(True)
-        bpy.ops.object.origin_set(type="ORIGIN_GEOMETRY", center="BOUNDS")
-        ob.select_set(False)
-
-
-# ---------------------------------------------------------------- アーチ（迫石を並べる）
-def make_arch():
+# ---------------------------------------------------------------- 軌道の輪（目盛りつき）と、切れ目のある輪
+def make_rings():
     bm = bmesh.new()
-    span, rise_at, thick = 3.2, 3.6, 1.0
-    R0, R1 = span / 2, span / 2 + 0.6
-    # 柱脚
-    for sx in (-1, 1):
-        box(bm, sx * (R0 + 0.3), 0, rise_at / 2, 0.6, thick, rise_at)
-        box(bm, sx * (R0 + 0.3), 0, rise_at + 0.08, 0.8, thick + 0.15, 0.16)
-    # 迫石 15 個
-    n = 15
-    for i in range(n):
-        a0 = math.pi * i / n
-        a1 = math.pi * (i + 1) / n
-        gap = 0.012
-        a0 += gap
-        a1 -= gap
-        pts = []
-        for (r, a) in ((R0, a0), (R1, a0), (R1, a1), (R0, a1)):
-            pts.append((r * math.cos(a), r * math.sin(a) + rise_at + 0.16))
-        vf = [bm.verts.new((x, -thick / 2, z)) for (x, z) in pts]
-        vb = [bm.verts.new((x, thick / 2, z)) for (x, z) in pts]
-        bm.faces.new(vf[::-1])
-        bm.faces.new(vb)
-        for k in range(4):
-            j = (k + 1) % 4
-            bm.faces.new((vf[k], vf[j], vb[j], vb[k]))
-    # 上の壁と梁
-    top = rise_at + 0.16 + R1
-    box(bm, 0, 0, top + 0.35, span + 1.8, thick + 0.1, 0.7)
-    box(bm, 0, 0, top + 0.8, span + 2.1, thick + 0.3, 0.22)
-    return link("Arch", bm, bevel=0.015)
-
-
-# ---------------------------------------------------------------- 大階段
-def make_stairs(steps=14, width=6.0, rise=0.32, depth=0.7):
+    bmesh.ops.create_cone(bm, cap_ends=False, segments=192, radius1=1.0, radius2=1.0, depth=0.035)
+    for i in range(96):
+        a = 2 * math.pi * i / 96
+        long = i % 8 == 0
+        r = bmesh.ops.create_cube(bm, size=1.0)
+        L = 0.09 if long else 0.04
+        for v in r["verts"]:
+            v.co = Vector((v.co.x * L, v.co.y * 0.008, v.co.z * 0.03))
+            v.co.x += 1.0 + L / 2
+            v.co.rotate(Matrix.Rotation(a, 3, "Z"))
+    link("Ring", bm, smooth_angle=10)
     bm = bmesh.new()
-    for i in range(steps):
-        box(bm, 0, -(i * depth + depth / 2), rise * (i + 1) / 2, width, depth, rise * (i + 1))
-    # 両側の袖壁
-    L = steps * depth
-    for sx in (-1, 1):
-        verts = []
-        for (y, z) in ((0, 0), (-L, 0), (-L, rise * steps + 0.5), (0, 0.5)):
-            verts.append((sx * (width / 2 + 0.35), y, z))
-        f = [bm.verts.new((x - 0.35 * sx * 0 , y, z)) for (x, y, z) in verts]
-        b = [bm.verts.new((x + 0.7 * sx, y, z)) for (x, y, z) in verts]
-        bm.faces.new(f)
-        bm.faces.new(b[::-1])
-        for k in range(4):
-            j = (k + 1) % 4
-            bm.faces.new((f[k], b[k], b[j], f[j]))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    return link("Stairs", bm, bevel=0.01)
+    for k in range(5):  # 弧を 5 本
+        a0, a1 = k * 2 * math.pi / 5, k * 2 * math.pi / 5 + 0.9
+        segs = 40
+        prev = None
+        for i in range(segs + 1):
+            a = a0 + (a1 - a0) * i / segs
+            q = [bm.verts.new(((1.0 + dr) * math.cos(a), (1.0 + dr) * math.sin(a), dz)) for dr, dz in ((0, -0.02), (0.06, -0.02), (0.06, 0.02), (0, 0.02))]
+            if prev:
+                for j in range(4):
+                    bm.faces.new((prev[j], prev[(j + 1) % 4], q[(j + 1) % 4], q[j]))
+            else:
+                bm.faces.new(q[::-1])
+            prev = q
+        bm.faces.new(prev)
+    link("Arcs", bm, smooth_angle=30)
 
 
-# ---------------------------------------------------------------- 神殿（柱はサイト側で Column を並べる）
-def make_temple():
+# ---------------------------------------------------------------- チップ（QFN パッケージ）
+def make_chip():
     bm = bmesh.new()
-    W, D = 14.0, 9.0
-    for i in range(3):  # 基壇の 3 段
-        box(bm, 0, 0, 0.2 + i * 0.4, W + 2.4 - i * 0.8, D + 2.4 - i * 0.8, 0.4)
-    base = 1.2
-    top = base + H + 0.16
-    box(bm, 0, 0, top + 0.35, W + 0.6, D + 0.6, 0.7)   # アーキトレーブ
-    box(bm, 0, 0, top + 0.85, W + 0.9, D + 0.9, 0.3)   # コーニス
-    # 破風（三角）
-    y0, y1 = D / 2 + 0.45, -D / 2 - 0.45
-    peak = top + 1.0 + 2.2
-    tri = [(-W / 2 - 0.45, top + 1.0), (W / 2 + 0.45, top + 1.0), (0, peak)]
-    f = [bm.verts.new((x, y0, z)) for (x, z) in tri]
-    b = [bm.verts.new((x, y1, z)) for (x, z) in tri]
+    box(bm, 0, 0, 0.09, 1.0, 1.0, 0.18)
+    for side in range(4):
+        for i in range(12):
+            t = -0.41 + i * 0.075
+            x, y = (t, 0.53) if side == 0 else (t, -0.53) if side == 1 else (0.53, t) if side == 2 else (-0.53, t)
+            sx, sy = (0.035, 0.08) if side < 2 else (0.08, 0.035)
+            box(bm, x, y, 0.02, sx, sy, 0.04)
+    lathe(bm, [(0.0, 0.181), (0.05, 0.181), (0.05, 0.19), (0.0, 0.19)], segs=24, offset=(-0.36, 0.36, 0))  # 1 番ピンの印
+    link("Chip", bm, bevel=0.006)
+
+
+# ---------------------------------------------------------------- CRT モニター（画面は別オブジェクト CRT_Screen）
+def make_crt():
+    bm = bmesh.new()
+    box(bm, 0, 0, 1.05, 1.6, 1.3, 1.25)                 # 筐体
+    box(bm, 0, 0.55, 1.05, 1.1, 0.9, 0.95)              # 後ろのふくらみ
+    box(bm, 0, -0.05, 0.22, 0.9, 0.8, 0.12)              # 台
+    box(bm, 0, -0.05, 0.36, 0.5, 0.5, 0.18)
+    for i in range(6):                                   # 通気スリット
+        box(bm, 0.55, 0.1 + i * 0.07, 1.62, 0.3, 0.03, 0.02)
+    link("CRT", bm, bevel=0.05)
+    bm = bmesh.new()
+    # 画面: わずかに膨らんだ面（前 = -Y）
+    nx, nz = 24, 18
+    W, Hh = 1.22, 0.92
+    grid = []
+    for j in range(nz + 1):
+        row = []
+        for i in range(nx + 1):
+            u, v = i / nx - 0.5, j / nz - 0.5
+            bulge = 0.06 * (1 - (2 * u) ** 2) * (1 - (2 * v) ** 2)
+            row.append(bm.verts.new((u * W, -0.66 - bulge, 1.08 + v * Hh)))
+        grid.append(row)
+    for j in range(nz):
+        for i in range(nx):
+            bm.faces.new((grid[j][i], grid[j + 1][i], grid[j + 1][i + 1], grid[j][i + 1]))
+    me = bpy.data.meshes.new("CRT_Screen")
+    bm.to_mesh(me)
+    bm.free()
+    uv = me.uv_layers.new(name="UVMap")
+    for loop in me.loops:
+        co = me.vertices[loop.vertex_index].co
+        uv.data[loop.index].uv = (co.x / W + 0.5, (co.z - 1.08) / Hh + 0.5)
+    ob = bpy.data.objects.new("CRT_Screen", me)
+    scene.collection.objects.link(ob)
+
+
+# ---------------------------------------------------------------- ウィンドウ枠（タイトルバーとボタン）
+def make_window():
+    bm = bmesh.new()
+    W, H, t = 1.6, 1.0, 0.03
+    box(bm, 0, 0, H / 2 + 0.06, W, t, 0.12)            # タイトルバー
+    box(bm, 0, 0, -H / 2, W, t, 0.03)                  # 下
+    box(bm, -W / 2, 0, 0.03, 0.03, t, H + 0.06)        # 左
+    box(bm, W / 2, 0, 0.03, 0.03, t, H + 0.06)         # 右
+    for k in range(3):  # 閉じる・最小化・最大化
+        box(bm, -W / 2 + 0.1 + k * 0.08, -t, H / 2 + 0.06, 0.05, 0.012, 0.05)
+    link("Window", bm, bevel=0.004)
+
+
+def make_cursor():
+    bm = bmesh.new()
+    pts = [(0, 0), (0, -1.0), (0.24, -0.76), (0.42, -1.15), (0.56, -1.09), (0.38, -0.7), (0.72, -0.7)]
+    f = [bm.verts.new((x, -0.06, y)) for x, y in pts]
+    b = [bm.verts.new((x, 0.06, y)) for x, y in pts]
     bm.faces.new(f)
     bm.faces.new(b[::-1])
-    for k in range(3):
-        j = (k + 1) % 3
-        bm.faces.new((f[k], b[k], b[j], f[j]))
-    # 奥の壁と扉枠（扉の穴は 3.2 x 5.2）
-    wall_y = -D / 2 + 1.2
-    dw, dh = 3.2, 5.2
-    box(bm, -(dw / 2 + (W / 2 - dw / 2) / 2), wall_y, base + H / 2, W / 2 - dw / 2, 0.6, H)
-    box(bm, (dw / 2 + (W / 2 - dw / 2) / 2), wall_y, base + H / 2, W / 2 - dw / 2, 0.6, H)
-    box(bm, 0, wall_y, base + dh + (H - dh) / 2, dw, 0.6, H - dh)
-    for sx in (-1, 1):
-        box(bm, sx * (dw / 2 + 0.15), wall_y + 0.35, base + dh / 2, 0.3, 0.3, dh)
-    box(bm, 0, wall_y + 0.35, base + dh + 0.2, dw + 0.9, 0.3, 0.4)
+    n = len(pts)
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((f[i], b[i], b[j], f[j]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    link("Temple", bm, bevel=0.012)
-    # 扉 2 枚（原点は蝶番の位置）
-    for name, sx in (("DoorL", -1), ("DoorR", 1)):
-        bm = bmesh.new()
-        box(bm, -sx * dw / 4, 0, dh / 2, dw / 2 - 0.03, 0.16, dh)
-        for k in range(3):  # 鏡板
-            box(bm, -sx * dw / 4, 0.09, 0.9 + k * 1.6, dw / 2 - 0.5, 0.05, 1.2)
-        ob = link(name, bm, bevel=0.008)
-        ob.location = (sx * dw / 2, wall_y + 0.1, base)
-
-
-# ---------------------------------------------------------------- 祭壇と碑
-def make_altar():
-    bm = bmesh.new()
-    box(bm, 0, 0, 0.15, 3.6, 1.6, 0.3)
-    box(bm, 0, 0, 0.75, 3.0, 1.2, 0.9)
-    box(bm, 0, 0, 1.28, 3.4, 1.5, 0.16)
-    link("Altar", bm, bevel=0.02)
-    bm = bmesh.new()
-    box(bm, 0, 0, 1.6, 0.9, 0.35, 3.2)
-    box(bm, 0, 0, 0.1, 1.2, 0.6, 0.2)
-    link("Monolith", bm, bevel=0.05)
+    link("Cursor", bm, bevel=0.02)
 
 
 # ---------------------------------------------------------------- CanSat・パラシュート・グラス
@@ -282,37 +225,9 @@ def make_cansat():
         bmesh.ops.transform(bm, matrix=Matrix.Translation(mid) @ rot, verts=r["verts"])
     link("Parachute", bm, smooth_angle=60)
 
-    bm = bmesh.new()
-    lathe(bm, [(0.0, 0.0), (0.34, 0.0), (0.36, 0.06), (0.4, 1.0), (0.38, 1.0), (0.34, 0.1), (0.0, 0.1)], segs=72)
-    link("Glass", bm, smooth_angle=50)
 
 
-# ---------------------------------------------------------------- 太陽（同心円の溝を刻んだ円盤）
-def make_sun():
-    bm = bmesh.new()
-    prof = [(0.0, 0.25)]
-    n = 60
-    for k in range(1, n + 1):
-        r = 5.0 * k / n
-        prof.append((r, 0.25 + 0.045 * math.sin(k * 1.7) * math.sin(math.pi * k / n)))
-    prof.append((5.0, 0.0))
-    prof.append((0.0, 0.0))
-    rings = []
-    segs = 128
-    for (r, z) in prof:
-        ring = [bm.verts.new((r * math.cos(2 * math.pi * i / segs), r * math.sin(2 * math.pi * i / segs), z)) for i in range(segs)]
-        rings.append(ring)
-    for a, b in zip(rings, rings[1:]):
-        for i in range(segs):
-            j = (i + 1) % segs
-            bm.faces.new((a[i], a[j], b[j], b[i]))
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    ob = link("Sun", bm, smooth_angle=20)
-    ob.rotation_euler = (math.pi / 2, 0, 0)  # 正面（-Y 方向）を向く円盤
 
-
-# ---------------------------------------------------------------- ESP32 基板
 def make_esp32():
     bm = bmesh.new()
     box(bm, 0, 0, 0.03, 1.0, 2.2, 0.06)          # 基板
@@ -325,14 +240,13 @@ def make_esp32():
     link("ESP32", bm, bevel=0.006)
 
 
-make_column()
-make_broken_column()
-make_arch()
-make_stairs()
-make_temple()
-make_altar()
+make_core()
+make_rings()
+make_chip()
+make_crt()
+make_window()
+make_cursor()
 make_cansat()
-make_sun()
 make_esp32()
 
 # 並びを見やすく（サイト側では原点基準で置き直す）
