@@ -14,6 +14,12 @@ export const S = {
   boot: 0, // CRT の起動ログ 0..1
   tile: 0, // ウィンドウが並ぶ 0..1
   gather: 0, // 人が集まる 0..1
+  wire: 0, // 基板の配線が伸びる 0..1
+  pulse: 0, // 配線を走る信号の速さ
+  shake: 0, // 手ぶれ
+  glitch: 0, // 横にずれる帯（画面全体の後処理）
+  rgb: 0, // 色ずれ
+  pixel: 1, // モザイクの大きさ(px)。1 で無効
 };
 
 export const COLORS = {
@@ -34,6 +40,7 @@ export const STAGE = {
   crt: -380,
   windows: -450,
   gather: -520,
+  pcb: -600,
 } as const;
 
 /** Ame Linux の起動ログ（CRT の画面に出す） */

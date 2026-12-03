@@ -1,18 +1,23 @@
 # STORYBOARD
 
-1 単位 = 170vh、全 18 単位。最後の作品一覧は固定画面の外（通常のページ）。
+1 unit = 160vh, 34 units in total (about 54 screens). The project list comes after the fixed stage as an ordinary page.
 
-| 時刻 | 場面 | 地の色 | 3D | 文字・図形 |
-| --- | --- | --- | --- | --- |
-| 0 | 00 BOOT | 黒 | Core | 起動ログ、グリッチロゴ |
-| 1.2 | 01 CORE | 白 | Core 公転・粒が飛ぶ | 放射くさび、縦書き、「作る」「理解する」 |
-| 3.6 | INDEX | 水色 | — | 図形で章立て |
-| 4.4 | 02 HARDWARE | 白 | CanSat・人物 | 照準、縦書き、注釈 |
-| 6.0 | 03 RADIO | 赤 | 手 → ESP32 | 電波の輪、LoRa/WiFi/BLE 三分割 |
-| 7.8 | 04 KERNEL | 赤 | 膝をつく影 | 七芒星、「中身」 |
-| 9.4 | 05 SOURCE | 黒 | 光の線のトンネル | LINUX FROM SCRATCH、PKG カウンタ |
-| 11.0 | 06 LANGUAGE | 黄→白→赤 | 流れが減速 | ZIG / ODIN / RUST |
-| 12.4 | 07 DISTRIBUTION | 赤→白 | CRT 起動ログ | Ame. と色の丸 |
-| 14.0 | 08 COMPOSITOR | 白 | 窓が 3×3 に並ぶ | WONDERLAND |
-| 15.6 | 09 NEXT | 黒 | 7 人が歩いて集まる | 「次へ」、Kasumi |
-| 17.0 | CREDITS | 黒 | — | スタッフロール |
+| time | scene | ground | 3D | type / diagrams | transition |
+| --- | --- | --- | --- | --- | --- |
+| 0 | 00 POST | ink | Core | BIOS self-test, hex dump, glitch logo | strobe → flash |
+| 1.45 | 01 CORE | paper | Core orbit, burst of dots | masked headline, typewriter, BUILD / UNDERSTAND slam, diagonal tickers | zoom punch, shake, stripe wipe |
+| 4.4 | INDEX | ame | — | shapes, typed table of contents | iris |
+| 5.5 | 02 CIRCUIT | ink | PCB: traces grow, signals run | pin labels, I²C oscilloscope, full-screen circuit draw, C / Arduino / ESP-IDF | RGB split, crane to top-down, shutter |
+| 8.1 | COUNTDOWN | ink | — | 3 · 2 · 1 · DEPLOY | shake, flash |
+| 8.6 | 03 HARDWARE | paper | CanSat, figure | reticle, telemetry counters + altitude graph | rack focus, glitch |
+| 10.95 | 04 RADIO | red | hand → ESP32 | LoRa chirp spectrogram, packet layout, LoRa / WiFi / BLE split | RGB split |
+| 13.55 | 05 KERNEL | red | kneeling figure | heptagram, INSIDE slam, Tux strobe, BORE Gantt, strace | shutter |
+| 16.25 | 06 SOURCE | ink | light tunnel | scrambled title, LFS package build + progress | pixelate, speed ramp |
+| 18.9 | 07 LANGUAGE | yellow → ame → red | slowed tunnel | Zig / Odin / Rust logos + typed code, 3×3 logo grid, NagiScript → LLVM → Wasm pipeline | strobes |
+| 22.6 | 08 DISTRIBUTION | red → paper | CRT boot log | Ame. splash, OS layer stack | glitch, clip wipe |
+| 25.7 | 09 COMPOSITOR | paper | windows tile 3×3 | WONDERLAND + Wayland logo, protocol sequence | whip pan (blur + RGB) |
+| 28.25 | 10 NEXT | ink | 7 walkers gather | NEXT. slam, Firefox logo | — |
+| 30.8 | RECAP | all | rapid cuts through all 9 shots | numbered chapter labels | punch every cut, strobes |
+| 32.7 | CREDITS | ink | — | roll + "built with" logos | — |
+
+Logos: `public/logos/` (Simple Icons, CC0; Odin from odin-lang.org). They are trademarks of their owners.

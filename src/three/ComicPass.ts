@@ -13,6 +13,7 @@ uniform vec3 uBg, uInk, uPaper;
 uniform float near, far, lite;
 uniform float fogNear, fogFar, pxScale, uStyle;
 uniform vec3 uRed, uYellow, uAme;
+uniform float uGlitch, uRgb, uPixel, uTime;
 varying vec2 vUv;
 
 // 角度 ang・間隔 period(px) の平行線。w は線幅(px)。wob で彫りの揺らぎ
@@ -32,12 +33,14 @@ vec3 pick(vec3 c) {
   return dr < dy && dr < da ? uRed : (dy < da ? uYellow : uAme);
 }
 
+float hash(float n) { return fract(sin(n) * 43758.5453); }
+
 float linD(vec2 uv) {
   float z = texture2D(tDepth, uv).x * 2.0 - 1.0;
   return 2.0 * near * far / (far + near - z * (far - near));
 }
 
-void main() {
+vec4 shade(vec2 vUv) {
   vec2 px = 1.4 / res; // 輪郭線の太さ
   // 深度の Sobel（距離で割って、遠くでも同じ太さの線にする）
   float d00 = linD(vUv + px * vec2(-1, -1)), d10 = linD(vUv + px * vec2(0, -1)), d20 = linD(vUv + px * vec2(1, -1));
@@ -90,7 +93,24 @@ void main() {
     // 遠くは透かして、下の DOM の背景に溶かす（空気遠近）
     alpha = 1.0 - smoothstep(fogNear, fogFar, dc);
   }
-  gl_FragColor = vec4(col * alpha, alpha);
+  return vec4(col * alpha, alpha);
+}
+
+// 映像の後処理: モザイク → 横ずれの帯 → 色ずれ（効果が 0 のときは 1 回だけ描く）
+void main() {
+  vec2 uv = vUv;
+  if (uPixel > 1.0) { vec2 cell = uPixel / res; uv = (floor(uv / cell) + 0.5) * cell; }
+  if (uGlitch > 0.001) {
+    float band = floor(uv.y * 26.0) + floor(uTime * 14.0) * 7.0;
+    if (hash(band) > 1.0 - uGlitch * 0.55) uv.x += (hash(band + 3.1) - 0.5) * 0.14 * uGlitch;
+  }
+  vec4 c = shade(uv);
+  if (uRgb > 0.001) {
+    vec2 o = vec2(uRgb * 0.012, 0.0);
+    vec4 r = shade(uv + o), b = shade(uv - o);
+    c = vec4(r.r, c.g, b.b, max(c.a, max(r.a, b.a)));
+  }
+  gl_FragColor = c;
   #include <colorspace_fragment>
 }`;
 
@@ -121,6 +141,10 @@ export class ComicPass {
     near: { value: 0.1 },
     far: { value: 100 },
     lite: { value: 0 },
+    uGlitch: { value: 0 },
+    uRgb: { value: 0 },
+    uPixel: { value: 1 },
+    uTime: { value: 0 },
   };
   private colorRT = new THREE.WebGLRenderTarget(1, 1, { depthTexture: new THREE.DepthTexture(1, 1) });
   private normalRT = new THREE.WebGLRenderTarget(1, 1);

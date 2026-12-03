@@ -1,6 +1,6 @@
 # TATSUYA — 漫画風 3D スクロール・ポートフォリオ
 
-ハードウェアから自作 OS・コンポジタまで、金属から窓へ層を一つずつ登っていく。Blender 製の 3D（布シミュレーションの人物・デジタルな小道具）を網点と銅版画風に描き、MV のような場面転換・色面・キネティックタイポで見せる、スクロールで進むポートフォリオ（全 10 場面＋クレジット、最後に通常ページの作品一覧）。
+From metal to the window: a scroll-driven portfolio that climbs every layer, from a PCB and a CanSat through radio, the kernel, Linux From Scratch, languages, a home-built distro and a Wayland compositor. Blender models (cloth-sim figures, digital props) and a procedural PCB are drawn in halftone and etching, cut together with MV techniques: smash cuts, strobes, whip pans, speed ramps, RGB split, glitch, pixelation, iris and stripe wipes, kinetic and typewriter type. 15 scenes, about 54 screens, then an ordinary project list. See `docs/STORYBOARD.md`.
 
 ## 開発
 

@@ -335,6 +335,99 @@ function GatherStage({ parts }: { parts: Parts }) {
   );
 }
 
+/** 基板。中央のチップの四辺から配線が伸び（S.wire）、信号の粒が走る（S.pulse） */
+const PCB = (() => {
+  const r = (i: number) => (((Math.sin(i * 127.1) * 43758.5453) % 1) + 1) % 1;
+  const paths: THREE.Vector2[][] = [];
+  let n = 0;
+  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    for (let k = 0; k < 9; k++, n++) {
+      const off = (k - 4) * 0.36, px = -dz, pz = dx, s = Math.sign(off), far = Math.abs(k - 4);
+      const a = new THREE.Vector2(dx * 1.6 + px * off, dz * 1.6 + pz * off);
+      // 外側のピンほど早く曲がり、長く斜めに広がる → 配線どうしが交差しない
+      const b = a.clone().add(new THREE.Vector2(dx, dz).multiplyScalar(0.4 + (4 - far) * 0.25));
+      const c = b.clone().add(new THREE.Vector2(dx + px * s, dz + pz * s).multiplyScalar(far * 0.55));
+      const d = c.clone().add(new THREE.Vector2(dx, dz).multiplyScalar(3 + r(n) * 10));
+      paths.push([a, b, c, d]);
+    }
+  }
+  const segs = paths.flatMap((p, pi) => {
+    const lens = p.slice(1).map((q, i) => q.distanceTo(p[i]));
+    const total = lens.reduce((x, y) => x + y, 0);
+    let acc = 0;
+    return lens.map((len, i) => { const f0 = acc / total; acc += len; return { a: p[i], b: p[i + 1], len, f0, f1: acc / total, pi }; });
+  });
+  return { paths, segs, delay: paths.map((_, i) => r(i + 300) * 0.4) };
+})();
+
+function pointOn(path: THREE.Vector2[], f: number, out: THREE.Vector3) {
+  const lens = path.slice(1).map((q, i) => q.distanceTo(path[i]));
+  let d = f * lens.reduce((x, y) => x + y, 0);
+  for (let i = 0; i < lens.length; i++) {
+    if (d <= lens[i] || i === lens.length - 1) {
+      const k = Math.min(1, d / lens[i]);
+      return out.set(THREE.MathUtils.lerp(path[i].x, path[i + 1].x, k), 0.09, THREE.MathUtils.lerp(path[i].y, path[i + 1].y, k));
+    }
+    d -= lens[i];
+  }
+  return out;
+}
+
+function PcbStage({ parts }: { parts: Parts }) {
+  const traces = useRef<THREE.InstancedMesh>(null);
+  const pulses = useRef<THREE.InstancedMesh>(null);
+  const tmp = useMemo(() => ({ m: new THREE.Matrix4(), q: new THREE.Quaternion(), p: new THREE.Vector3(), s: new THREE.Vector3(), y: new THREE.Vector3(0, 1, 0) }), []);
+  const flow = useRef(0);
+  useOverlayLayer(pulses);
+  useFrame((_, dt) => {
+    flow.current += Math.min(dt, 0.05) * (0.25 + S.pulse * 1.2) * (reducedMotion ? 0 : 1);
+    const reveal = (pi: number) => THREE.MathUtils.clamp(S.wire * 1.5 - PCB.delay[pi], 0, 1);
+    const tr = traces.current;
+    if (tr) {
+      PCB.segs.forEach((g, i) => {
+        const vis = THREE.MathUtils.clamp((reveal(g.pi) - g.f0) / (g.f1 - g.f0), 0, 1) * g.len;
+        const dx = g.b.x - g.a.x, dz = g.b.y - g.a.y;
+        tmp.q.setFromAxisAngle(tmp.y, -Math.atan2(dz, dx));
+        tmp.p.set(g.a.x + (dx / g.len) * vis / 2, 0.05, g.a.y + (dz / g.len) * vis / 2);
+        tmp.s.set(Math.max(vis, 0.0001), 1, 1);
+        tr.setMatrixAt(i, tmp.m.compose(tmp.p, tmp.q, tmp.s));
+      });
+      tr.instanceMatrix.needsUpdate = true;
+    }
+    const pu = pulses.current;
+    if (pu) {
+      PCB.paths.forEach((path, i) => {
+        const f = (flow.current + PCB.delay[i] * 2.5) % 1;
+        const on = S.wire > 0.6 && f < reveal(i);
+        pointOn(path, f, tmp.p);
+        tmp.s.setScalar(on ? 0.14 : 0.0001);
+        tmp.q.identity();
+        pu.setMatrixAt(i, tmp.m.compose(tmp.p, tmp.q, tmp.s));
+      });
+      pu.instanceMatrix.needsUpdate = true;
+    }
+  });
+  const ends = PCB.paths.map((p) => p[3]);
+  return (
+    <group position={[0, 0, STAGE.pcb]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} material={dark}><planeGeometry args={[60, 60]} /></mesh>
+      <Part parts={parts} name="Chip" scale={3} position={[0, 0.02, 0]} />
+      <instancedMesh ref={traces} args={[undefined, undefined, PCB.segs.length]} material={yellow} frustumCulled={false}>
+        <boxGeometry args={[1, 0.05, 0.13]} />
+      </instancedMesh>
+      <instancedMesh ref={pulses} args={[undefined, undefined, PCB.paths.length]} frustumCulled={false}>
+        <sphereGeometry args={[1, 10, 8]} />
+        <meshBasicMaterial color={COLORS.paper} />
+      </instancedMesh>
+      {ends.map((e, i) => (
+        <mesh key={i} position={[e.x, 0.05, e.y]} material={yellow}><cylinderGeometry args={[0.22, 0.22, 0.08, 14]} /></mesh>
+      ))}
+      <Part parts={parts} name="ESP32" position={[ends[4].x + 2.2, 0.05, ends[4].y]} rotation={[0, Math.PI / 2, 0]} scale={1.1} />
+      {[13, 22, 31].map((i) => <Part key={i} parts={parts} name="Chip" mat={i === 22 ? red : stone} position={[ends[i].x * 1.1, 0.02, ends[i].y * 1.1]} scale={1.4} />)}
+    </group>
+  );
+}
+
 /* ---------- カメラと後処理 ---------- */
 
 const look = new THREE.Vector3();
@@ -349,7 +442,8 @@ function Director({ pass }: { pass: ComicPass }) {
   useFrame(() => {
     const cam = camera as THREE.PerspectiveCamera;
     const c = S.cam;
-    cam.position.set(c.x, c.y, c.z);
+    const k = t(), sh = S.shake * 0.12;
+    cam.position.set(c.x + Math.sin(k * 47) * sh, c.y + Math.sin(k * 61 + 1) * sh, c.z);
     cam.lookAt(look.set(c.tx, c.ty, c.tz));
     cam.rotateZ(c.roll);
     if (cam.fov !== c.fov) { cam.fov = c.fov; cam.updateProjectionMatrix(); }
@@ -357,11 +451,15 @@ function Director({ pass }: { pass: ComicPass }) {
     pass.uniforms.fogNear.value = S.fog.near;
     pass.uniforms.fogFar.value = S.fog.far;
     pass.uniforms.uStyle.value = S.style;
+    pass.uniforms.uGlitch.value = S.glitch;
+    pass.uniforms.uRgb.value = S.rgb;
+    pass.uniforms.uPixel.value = S.pixel;
+    pass.uniforms.uTime.value = performance.now() / 1000;
     pass.render(gl, scene, cam);
   }, 1); // priority > 0 なので R3F の通常描画は止まり、こちらが描く
   return (
     <mesh ref={floor} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -260]} material={stone}>
-      <planeGeometry args={[400, 700]} />
+      <planeGeometry args={[400, 600]} />
     </mesh>
   );
 }
@@ -389,6 +487,7 @@ function Scene({ pass }: { pass: ComicPass }) {
       <CrtStage parts={parts} />
       <WindowsStage parts={parts} />
       <GatherStage parts={parts} />
+      <PcbStage parts={parts} />
       <Director pass={pass} />
     </>
   );
