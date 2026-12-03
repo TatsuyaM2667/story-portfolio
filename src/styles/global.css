@@ -1,0 +1,18 @@
+*, *::before, *::after { box-sizing: border-box; margin: 0; }
+html { background: var(--ink); }
+body {
+  color: var(--ink);
+  font: 400 15px/1.75 var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+h1, h2, h3 { font-family: var(--font-head); font-weight: 800; line-height: 1.05; letter-spacing: -0.01em; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
+img, svg, canvas { display: block; max-width: 100%; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.stage { position: relative; height: 100vh; height: 100svh; overflow: hidden; }
+.chapterLabel {
+  display: inline-block; background: var(--ink); color: var(--paper);
+  font: 700 12px/1 var(--font-mono); letter-spacing: 0.25em; padding: 7px 12px;
+}

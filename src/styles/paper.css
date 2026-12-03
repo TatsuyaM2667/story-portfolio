@@ -1,0 +1,10 @@
+/* 全画面の紙ノイズ＋ハーフトーン。操作は邪魔しない */
+.paper-overlay {
+  position: fixed; inset: 0; z-index: 90; pointer-events: none;
+  mix-blend-mode: multiply; opacity: 0.55;
+  background:
+    radial-gradient(rgba(11,11,13,.07) 22%, transparent 24%) 0 0 / 5px 5px,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .05 0 0 0 0 .05 0 0 0 0 .05 0 0 0 .35 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+/* 手描き線のガタつき用 SVG フィルタ (filter: url(#rough)) は App 内の <svg> に定義 */
+.rough { filter: url(#rough); }
