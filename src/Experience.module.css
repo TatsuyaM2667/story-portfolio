@@ -17,6 +17,9 @@
 .bottom { bottom: 0; }
 .bar a { text-decoration: none; border: 1px solid currentColor; padding: 7px 10px; }
 .bar a:hover { background: var(--paper); color: var(--ink); }
+.barR { display: flex; gap: 8px; }
+.barR button { font: inherit; letter-spacing: inherit; color: inherit; background: none; border: 1px solid currentColor; padding: 7px 10px; cursor: pointer; }
+.barR button:hover, .barR button[aria-pressed="true"] { background: var(--yellow); border-color: var(--yellow); color: var(--ink); }
 .mark { color: var(--red); }
 .addr { color: var(--ame); font-variant-numeric: tabular-nums; }
 .progress { flex: 1; max-width: 36vw; height: 2px; background: rgba(243, 239, 230, .2); }

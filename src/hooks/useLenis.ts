@@ -15,6 +15,12 @@ export function scrollToEl(el: HTMLElement) {
   else el.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
 }
 
+/** 自動スクロール用: Lenis の補間を通さず、その位置へ即座に動かす */
+export function scrollToY(y: number) {
+  if (instance) instance.scrollTo(y, { immediate: true, force: true });
+  else window.scrollTo(0, y);
+}
+
 export function useLenis() {
   useEffect(() => {
     if (reducedMotion) return;

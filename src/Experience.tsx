@@ -1,4 +1,4 @@
-import { lazy, Suspense, useLayoutEffect, useMemo, useRef } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { S, COLORS, STAGE } from './world/state';
@@ -6,6 +6,7 @@ import { ProjectCard } from './components/ProjectCard';
 import { projects, GITHUB_PROFILE, type Project } from './data/projects';
 import { PORTRAIT, PORTRAIT_COLOR } from './data/portrait';
 import { CONTACTS } from './data/contact';
+import { scrollToY } from './hooks/useLenis';
 import { reducedMotion } from './hooks/useReducedMotion';
 import { Logo, Circuit, Scope, Telemetry, Chirp, Packet, Gantt, Syscalls, Packages, Code, Pipeline, Stack, HexDump, Ticker, Tools, Cheri, Kernels, Path, Mesh, Term, braille } from './Diagrams';
 import s from './Experience.module.css';
@@ -14,6 +15,8 @@ const World = lazy(() => import('./world/World'));
 
 const SCENES = 45.4; // タイムラインの長さ（単位）
 const VH_PER_UNIT = 170;
+/** 自動スクロールの速さ: 1 単位を何秒で見せるか。総集編の切り返し（0.12 単位）が約 0.5 秒になり、全体で約 3 分 */
+const SEC_PER_UNIT = 4.2;
 
 const P = Object.fromEntries(projects.map((p) => [p.id, p]));
 const C = COLORS;
@@ -112,6 +115,35 @@ const $ = (k: string) => `[data-slot="${k}"]`;
 export function Experience() {
   const root = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
+  const [auto, setAuto] = useState(false);
+
+  // 自動スクロール（既定はオフ）。ホイール・タッチ・キー操作で止まり、タイムラインの終わりで止まる
+  useEffect(() => {
+    const el = track.current;
+    if (!auto || !el) return;
+    const stop = () => setAuto(false);
+    const end = el.offsetTop + el.offsetHeight - innerHeight;
+    let y = window.scrollY >= end - 2 ? 0 : window.scrollY; // 終わりで押したら最初から
+    let last = performance.now();
+    let raf = requestAnimationFrame(function step(now) {
+      const dt = Math.min(1, (now - last) / 1000); // 非表示タブから戻ったときに一気に飛ばない。重いコマでも速さは保つ
+      last = now;
+      y += ((innerHeight * VH_PER_UNIT) / 100 / SEC_PER_UNIT) * dt;
+      scrollToY(Math.min(y, end));
+      if (y >= end) return stop();
+      raf = requestAnimationFrame(step);
+    });
+    const opts = { passive: true };
+    addEventListener('wheel', stop, opts);
+    addEventListener('touchstart', stop, opts);
+    addEventListener('keydown', stop);
+    return () => {
+      cancelAnimationFrame(raf);
+      removeEventListener('wheel', stop);
+      removeEventListener('touchstart', stop);
+      removeEventListener('keydown', stop);
+    };
+  }, [auto]);
   const burst = useMemo(() => burstPath(), []);
   const star = useMemo(() => starPath(7, 3), []);
   const star2 = useMemo(() => starPath(7, 2, 330), []);
@@ -637,7 +669,7 @@ export function Experience() {
 
         {/* WHOAMI */}
         <div className={s.who} data-slot="who">
-          <Head k="who-h" lines={['Hi,', "I'm Tatsuya."]} jp="はじめまして、たつやです。" right />
+          <Head k="who-h" lines={['Hi,', "I'm Tatsuya."]} right />
           <figure className={s.whoTerm} data-slot="who-term" aria-hidden="true">
             <div className={s.whoBar}><i /><i /><i /><span>kuraokami — whoami</span></div>
             <code data-type>$ whoami | braille --color</code>
@@ -858,7 +890,12 @@ export function Scene() {
       <header className={`${s.bar} ${s.top}`}>
         <span className={s.mark}>TATSUYA.SYS</span>
         <span data-chapter>00 POST</span>
-        <a href={GITHUB_PROFILE} target="_blank" rel="noopener noreferrer">GITHUB ↗</a>
+        <span className={s.barR}>
+          <button type="button" aria-pressed={auto} onClick={() => setAuto((v) => !v)} onKeyDown={(e) => e.stopPropagation()}>
+            {auto ? 'AUTO ■' : 'AUTO ▶'}
+          </button>
+          <a href={GITHUB_PROFILE} target="_blank" rel="noopener noreferrer">GITHUB ↗</a>
+        </span>
       </header>
       <div className={`${s.bar} ${s.bottom}`} aria-hidden="true">
         <span data-tc>00:00:00</span>
