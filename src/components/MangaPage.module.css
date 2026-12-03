@@ -1,0 +1,23 @@
+.viewport { position: absolute; inset: 0; overflow: hidden; }
+.page {
+  position: absolute; left: 0; top: 0; transform-origin: 0 0;
+  width: min(100vw, calc(100vh * var(--aspect))); aspect-ratio: var(--aspect);
+  container-type: inline-size; background: var(--paper);
+  box-shadow: 0 0 0 1.2cqw var(--paper), 0 0 0 1.5cqw var(--ink);
+}
+.koma {
+  position: absolute; overflow: hidden;
+  border: 0.6cqw solid var(--ink);
+  border-radius: 0.2cqw 0.6cqw 0.25cqw 0.5cqw;
+  font-size: 1.6cqw; line-height: 1.6;
+}
+.paper { background: var(--paper); }
+.ink { background: var(--ink); color: var(--paper); }
+.grey { background: #c8c6c0; }
+.red { background: var(--red); color: var(--paper); }
+.speed { background: repeating-conic-gradient(from 0deg at 50% 50%, var(--paper) 0 2.4deg, var(--ink) 2.4deg 3deg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .viewport { position: relative; inset: auto; overflow: visible; padding: 4vh 0; }
+  .page { position: relative; margin: 0 auto; width: min(96vw, 900px); }
+}

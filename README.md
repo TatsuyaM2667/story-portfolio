@@ -34,8 +34,10 @@ src/
   transitions/            InkReveal（雲形マスク）/ TornPaper（破れ紙）/ Shatter（破片）
   three/ComicPass.ts      線画後処理（深度・法線 Sobel ＋ 3 段階量子化 ＋ 斜線ハッチング ＋ 差し色）
   three/Colonnade.tsx     柱の回廊・階段・人影の 3D シーン（遅延読み込み）
+  three/HeroSprite.tsx    3D 空間を歩く主人公（板ポリ）
   three/Rain.tsx          水色の雨（InstancedMesh）
-  components/             Panel, SpeechBox, ProjectCard, ChapterNav, Cloak（SVG の旅人）, Slot
+  components/             Hero / heroArt（歩く主人公）, HeroFace（顔の大ゴマ）, MangaPage（コマを追うカメラ）,
+                          Panel, SpeechBox, ProjectCard, ChapterNav, Slot
   hooks/                  useLenis, useScrollScene, useReducedMotion, useInView
 ```
 
@@ -45,15 +47,15 @@ src/
 
 | スロット | 置き場所 | 無いときの代わり |
 | --- | --- | --- |
+| hero/walk | `public/assets/hero/walk.png` | 関節つき SVG の主人公（`src/components/heroArt.ts`） |
 | prologue/title | `public/assets/prologue/title.png` | 白抜きの極太セリフ体 |
+| ch1/school | `public/assets/ch1/school.png` | 雨の法政二高の SVG（`src/chapters/art/Ch1Art.tsx`） |
 | ch1/cansat | `public/assets/ch1/cansat.png` | SVG の缶とパラシュート |
 | ch2/islands | `public/assets/ch2/islands.png` | SVG の島とデバイス（全面） |
-| ch4/traveler | `public/assets/ch4/traveler.png` | 黄色いマントの旅人（点字アートの元絵にもなる） |
-| ch6/traveler | `public/assets/ch6/traveler.png` | 青いマントの旅人（3D 板ポリ） |
-| ch7/person | `public/assets/ch7/person.png` | 人影（3D 板ポリ） |
 | epilogue/bg | `public/assets/epilogue/bg.png` | 赤ベタ＋破れ紙 |
 
-人物の画像は背景透過、縦横比 5:8 が合う。
+**hero/walk** は、右向きに歩く主人公を **横一列に 6 コマ** 並べた背景透過 PNG（1 コマの縦横比 140:300）。
+1 コマ目は直立にも使われる。置くと、DOM の章と 3D の章の両方で主人公がその絵で歩く。
 
 ## 作品リンクを埋める
 

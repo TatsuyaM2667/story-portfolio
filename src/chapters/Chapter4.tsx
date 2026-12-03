@@ -4,9 +4,8 @@ import { useScrollScene } from '../hooks/useScrollScene';
 import { Panel } from '../components/Panel';
 import { SpeechBox } from '../components/SpeechBox';
 import { ProjectCard } from '../components/ProjectCard';
-import { Cloak, cloakDataUrl } from '../components/Cloak';
-import { Slot } from '../components/Slot';
-import { probeSlot } from '../assets/manifest';
+import { Hero, addWalk } from '../components/Hero';
+import { heroFaceDataUrl } from '../components/HeroFace';
 import { byChapter } from '../data/projects';
 import { imageToBraille } from './braille';
 import c from './chapter.module.css';
@@ -18,11 +17,11 @@ const CODE = ['// hello.ngs', 'interop: c · rust · zig · odin', 'backend: llv
 export function Chapter4() {
   const root = useRef<HTMLElement>(null);
   const [art, setArt] = useState<string[]>([]);
+  const hero = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let alive = true;
-    probeSlot('ch4/traveler')
-      .then((url) => imageToBraille(url ?? cloakDataUrl('#e0a526'), 30))
+    imageToBraille(heroFaceDataUrl('intense'), 34)
       .then((lines) => alive && setArt(lines))
       .catch(() => {});
     return () => { alive = false; };
@@ -30,7 +29,6 @@ export function Chapter4() {
 
   useScrollScene(root, (tl, q) => {
     tl.from(q(`.${s.intro}`), { xPercent: 120, rotate: 6, duration: 0.1, ease: 'power3.out' }, 0)
-      .from(q(`.${s.traveler}`), { yPercent: 30, autoAlpha: 0, duration: 0.12 }, 0.05)
       // 文字が切り抜きのように散らばった状態から、コードに組み上がる
       .from(q('[data-ch]'), {
         x: () => gsap.utils.random(-window.innerWidth * 0.45, window.innerWidth * 0.45),
@@ -46,6 +44,7 @@ export function Chapter4() {
       .from(q(`.${s.braille}`), { autoAlpha: 0, clipPath: 'inset(0 0 100% 0)', duration: 0.18 }, 0.7)
       .from(q(`.${s.brailleNote}`), { autoAlpha: 0, duration: 0.05 }, 0.86)
       .to({}, { duration: 0.08 });
+    addWalk(tl, hero.current, { from: '-16vw', to: '6vw', at: 0, duration: 0.14, steps: 2.5 });
   }, 3.5);
 
   return (
@@ -56,9 +55,7 @@ export function Chapter4() {
           <h2 id="ch4-title" className={c.introTitle}>言葉をつくる</h2>
           <p>言語とライブラリ。道具の、さらに手前を作る。</p>
         </Panel>
-        <div className={s.traveler} data-flow>
-          <Slot id="ch4/traveler" fallback={<Cloak color="#e0a526" label="言葉を組み替える黄色いマントの旅人" />} />
-        </div>
+        <Hero ref={hero} outfit="hoodie" accent="#e0a526" className={s.traveler} height="min(58vh, 70vw)" style={{ left: '6vw', bottom: 0 }} label="文字を組み替える主人公" />
         <div className={s.board} data-flow>
           <div className={s.code} aria-label={CODE.join(' / ')}>
             <span className={s.codeFrame} aria-hidden="true" />
@@ -68,8 +65,8 @@ export function Chapter4() {
               </div>
             ))}
           </div>
-          <pre className={s.braille} aria-label="旅人の絵を点字文字で描いたもの">{art.join('\n')}</pre>
-          <p className={s.brailleNote}>terminal-pixel-animation：画像 → Braille 文字</p>
+          <pre className={s.braille} aria-label="主人公の顔を点字文字で描いたもの">{art.join('\n')}</pre>
+          <p className={s.brailleNote}>terminal-pixel-animation：顔の絵 → Braille 文字</p>
         </div>
         <SpeechBox className={`${c.monologue} ${s.mono}`} data-flow>
           言葉が足りないなら、<br />言葉ごと作ればいい。

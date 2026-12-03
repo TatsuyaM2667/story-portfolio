@@ -22,7 +22,7 @@ export function useScrollScene(
       if (!stage) return;
       const tl = gsap.timeline({
         defaults: { ease: 'none', duration: 0.1 },
-        scrollTrigger: { trigger: stage, start: 'top top', end: `+=${length * 100}%`, pin: true, scrub: 0.7, anticipatePin: 1 },
+        scrollTrigger: { trigger: stage, start: 'top top', end: `+=${length * 100}%`, pin: true, scrub: 0.7, anticipatePin: 1, invalidateOnRefresh: true },
       });
       build(tl, gsap.utils.selector(root.current) as (sel: string) => HTMLElement[]);
     }, root);

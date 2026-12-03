@@ -6,6 +6,7 @@ import { SpeechBox } from '../components/SpeechBox';
 import { ProjectCard } from '../components/ProjectCard';
 import { InkReveal, addInkReveal } from '../transitions/InkReveal';
 import { byChapter } from '../data/projects';
+import { HeroFace } from '../components/HeroFace';
 import type { Progress } from '../three/Colonnade';
 import c from './chapter.module.css';
 import s from './Chapter6.module.css';
@@ -40,6 +41,7 @@ export function Chapter6() {
       .to(q('[data-flash]'), { autoAlpha: 0, duration: 0.025, stagger: 0.04 }, 0.33)
       .from(q(`.${s.intro}`), { autoAlpha: 0, y: -40, duration: 0.06 }, 0.58)
       .from(q(`.${s.mono}`), { autoAlpha: 0, scale: 0.4, duration: 0.08, ease: 'back.out(2)' }, 0.66)
+      .from(q(`.${s.faceKoma}`), { autoAlpha: 0, scale: 0.5, rotate: -8, duration: 0.06, ease: 'back.out(1.8)' }, 0.72)
       .from(q(`.${s.spec}`), { autoAlpha: 0, x: 60, duration: 0.06 }, 0.8)
       .to({}, { duration: 0.1 });
   }, 5);
@@ -70,6 +72,7 @@ export function Chapter6() {
         <SpeechBox className={`${c.monologue} ${s.mono}`} data-flow>
           あの日の雨に、名前をつけた。<br /><span className={s.ame}>—— Ame。</span>
         </SpeechBox>
+        <Panel className={s.faceKoma} tilt={-2} data-flow><HeroFace expr="smile" className={s.face} label="雨の中で少し笑う主人公の顔" /></Panel>
         <SpeechBox variant="caption" className={s.spec} data-flow>
           名前の由来は、CanSat の日の雨と、サカナクションの「Ame」。<br />
           <b>Zig 製 PID1</b> / Alpine ベースの rootfs / Limine / BORE + Clang カーネル / <b>ame-setup</b>（TUI インストーラ）。<br />

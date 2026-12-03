@@ -4,6 +4,7 @@ import { Panel } from '../components/Panel';
 import { SpeechBox } from '../components/SpeechBox';
 import { ProjectCard } from '../components/ProjectCard';
 import { Slot } from '../components/Slot';
+import { Hero, addWalk } from '../components/Hero';
 import { byChapter } from '../data/projects';
 import c from './chapter.module.css';
 import s from './Chapter2.module.css';
@@ -69,10 +70,12 @@ function Archipelago() {
 
 export function Chapter2() {
   const root = useRef<HTMLElement>(null);
+  const hero = useRef<HTMLDivElement>(null);
   useScrollScene(root, (tl, q) => {
+    addWalk(tl, hero.current, { from: '-12vw', to: '104vw', at: 0.05, duration: 0.85, steps: 11 });
     tl.from(q(`.${s.intro}`), { yPercent: -130, rotate: 6, duration: 0.12, ease: 'power3.out' }, 0);
     q('[data-island]').forEach((isl, i) => {
-      const at = 0.15 + i * 0.22;
+      const at = [0.2, 0.42, 0.63][i]; // 主人公がその島の前を通るころ
       tl.fromTo(isl.querySelectorAll('[data-ring]'), { scale: 0.1, autoAlpha: 0, transformOrigin: '50% 50%' },
         { scale: 1, autoAlpha: 1, duration: 0.2, stagger: 0.05, ease: 'power1.out' }, at)
         .to(isl.querySelectorAll('[data-ring]'), { autoAlpha: 0.25, duration: 0.1 }, at + 0.25)
@@ -87,6 +90,7 @@ export function Chapter2() {
     <section id="ch2" ref={root} className={c.section} aria-labelledby="ch2-title">
       <div data-stage className={`${c.stage} ${s.stage}`}>
         <Slot id="ch2/islands" className={c.layer} fallback={<Archipelago />} />
+        <Hero ref={hero} className={s.hero} height="min(30vh, 40vw)" style={{ left: '-12vw', bottom: 'calc(29% - 2px)' }} label="水平線を歩いていく主人公" />
         <Panel className={`${c.intro} ${s.intro}`} tilt={1.2} data-flow>
           <span className="chapterLabel">CHAPTER 2</span>
           <h2 id="ch2-title" className={c.introTitle}>電波の群島</h2>

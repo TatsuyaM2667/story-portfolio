@@ -1,7 +1,6 @@
 .stage { background: var(--paper); }
 .intro { z-index: 4; }
-.traveler { position: absolute; z-index: 2; left: 8vw; bottom: 0; width: clamp(150px, 20vw, 300px); }
-.traveler img { width: 100%; }
+.traveler { z-index: 2; }
 .board { position: absolute; z-index: 3; right: 6vw; top: 50%; translate: 0 -50%; width: min(620px, 56vw); min-height: 300px; display: grid; }
 .code, .braille { grid-area: 1 / 1; }
 .code { position: relative; padding: 28px 26px; align-self: center; }
@@ -18,10 +17,9 @@
   position: absolute; bottom: -46px; right: 0; font: 700 12px/1 var(--font-mono); letter-spacing: .12em;
   background: var(--yellow); border: 2px solid var(--ink); padding: 7px 10px;
 }
-.mono { left: calc(8vw + clamp(150px, 20vw, 300px) - 20px); top: 46vh; }
+.mono { left: calc(6vw + min(27vh, 33vw)); top: 30vh; }
 @media (max-width: 767px) {
   .board { right: 4vw; left: 4vw; width: auto; top: 54%; }
-  .traveler { width: 110px; left: 2vw; }
   .mono { left: 8vw; top: auto; bottom: 6vh; }
   .line { font-size: 12px; }
 }

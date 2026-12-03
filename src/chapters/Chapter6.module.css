@@ -12,5 +12,7 @@
 .mono { right: 6vw; top: 16vh; border-color: var(--ame); }
 .ame { color: var(--ame); font-size: 1.5em; -webkit-text-stroke: 1px var(--ink); }
 .spec { position: absolute; z-index: 4; left: clamp(14px, 5vw, 70px); bottom: 7vh; border-color: var(--ame); box-shadow: 5px 5px 0 var(--ame); }
+.faceKoma { position: absolute; z-index: 4; right: 6vw; bottom: 6vh; width: min(240px, 26vw); padding: 0 !important; box-shadow: 7px 8px 0 var(--ame) !important; }
+.face { width: 100%; aspect-ratio: 300 / 340; }
 .after { border-top: 10px solid var(--ame); }
 @media (max-width: 767px) { .mono { right: 4vw; top: 40vh; } .spec { bottom: 3vh; right: 4vw; } }

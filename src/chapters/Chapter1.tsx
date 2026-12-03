@@ -1,95 +1,115 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { useScrollScene } from '../hooks/useScrollScene';
-import { useInView } from '../hooks/useInView';
-import { reducedMotion } from '../hooks/useReducedMotion';
-import { Panel } from '../components/Panel';
-import { SpeechBox } from '../components/SpeechBox';
+import { MangaPage, addCameraPath, type Koma } from '../components/MangaPage';
+import { Hero, addWalk } from '../components/Hero';
+import { HeroFace } from '../components/HeroFace';
 import { Slot } from '../components/Slot';
+import { SchoolArt, CorridorArt, DeskArt, FieldArt, CanSatArt } from './art/Ch1Art';
 import c from './chapter.module.css';
 import s from './Chapter1.module.css';
 
-/** 縦線パーティクルの雨。数本だけ水色（後の「Ame」への伏線） */
-function RainCanvas() {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const inView = useInView(ref);
-  useEffect(() => {
-    const cv = ref.current;
-    if (!cv || !inView) return;
-    const ctx = cv.getContext('2d')!;
-    const dpr = Math.min(devicePixelRatio, 1.5);
-    const resize = () => { cv.width = cv.clientWidth * dpr; cv.height = cv.clientHeight * dpr; };
-    resize();
-    addEventListener('resize', resize);
-    const drops = Array.from({ length: 170 }, (_, i) => ({
-      x: Math.random(), y: Math.random(), len: 0.04 + Math.random() * 0.07, v: 0.6 + Math.random() * 0.8, ame: i < 2,
-    }));
-    let raf = 0, last = performance.now();
-    const draw = (now: number) => {
-      const dt = Math.min((now - last) / 1000, 0.05);
-      last = now;
-      ctx.clearRect(0, 0, cv.width, cv.height);
-      for (const d of drops) {
-        if (!reducedMotion) { d.y += d.v * dt; if (d.y > 1.1) { d.y = -0.1; d.x = Math.random(); } }
-        ctx.strokeStyle = d.ame ? '#3aa7e8' : 'rgba(11,11,13,.55)';
-        ctx.lineWidth = (d.ame ? 3 : 1.4) * dpr;
-        ctx.beginPath();
-        ctx.moveTo(d.x * cv.width, d.y * cv.height);
-        ctx.lineTo(d.x * cv.width - 6 * dpr, (d.y + d.len) * cv.height);
-        ctx.stroke();
-      }
-      if (!reducedMotion) raf = requestAnimationFrame(draw);
-    };
-    raf = requestAnimationFrame(draw);
-    return () => { cancelAnimationFrame(raf); removeEventListener('resize', resize); };
-  }, [inView]);
-  return <canvas ref={ref} className={c.layer} style={{ width: '100%', height: '100%' }} aria-hidden="true" />;
-}
-
-function CanSat() {
-  return (
-    <svg viewBox="0 0 200 260" className={s.cansatSvg} role="img" aria-label="パラシュートで雨の中を落ちていくCanSat">
-      <g className="rough" stroke="#0b0b0d" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M24 86 Q100 -14 176 86 Q138 70 100 86 Q62 70 24 86 Z" fill="#f3efe6" strokeWidth="5" />
-        <path d="M62 30 Q78 56 74 80 M138 30 Q122 56 126 80 M100 14 L100 84" fill="none" strokeWidth="3" />
-        <path d="M26 88 L86 168 M174 88 L114 168 M100 86 L100 166" fill="none" strokeWidth="2.5" />
-        <rect x="80" y="166" width="40" height="70" rx="7" fill="#0b0b0d" strokeWidth="4" />
-        <rect x="86" y="180" width="28" height="7" fill="#d4121e" stroke="none" />
-        <path d="M120 176 L142 160" strokeWidth="3" />
-        <circle cx="144" cy="158" r="4" fill="#0b0b0d" />
-      </g>
-    </svg>
-  );
-}
+// ページは縦長（幅:高さ = 2:3）。座標はすべて %
+const KOMAS: Koma[] = [
+  {
+    id: 'school', x: 2, y: 2, w: 96, h: 27, tone: 'grey', label: '雨の法政二高',
+    children: (
+      <>
+        <Slot id="ch1/school" className={s.fill} fallback={<SchoolArt />} />
+        <p className={`${s.cap} ${s.capTL}`} data-pop>川崎。<b>法政二高</b>。</p>
+        <span className={`${s.sfx} ${s.rainSfx}`} data-pop>ザァァァ…</span>
+        <span className={s.chapter}>CHAPTER 1 ── 雨の中のCanSat</span>
+      </>
+    ),
+  },
+  {
+    id: 'corridor', x: 2, y: 31, w: 40, h: 24, label: '放課後の廊下',
+    children: (<><CorridorArt /><p className={`${s.cap} ${s.capTL}`} data-pop>放課後。</p><span className={`${s.sfx} ${s.steps}`} data-pop>コツ コツ</span></>),
+  },
+  {
+    id: 'desk', x: 44, y: 31, w: 54, h: 24, label: '部室の机のマイコンとCanSat',
+    children: (<><DeskArt /><p className={`${s.bubble} ${s.deskBubble}`} data-pop>今度こそ、<br />ちゃんと飛ばす。</p></>),
+  },
+  {
+    id: 'field', x: 2, y: 57, w: 58, h: 21, tone: 'grey', label: '本番の日、雨のグラウンドに落ちるCanSat',
+    children: (
+      <>
+        <FieldArt />
+        <div className={s.cansat} data-cansat><Slot id="ch1/cansat" className={s.fill} fallback={<CanSatArt className={s.fill} />} /></div>
+        <p className={`${s.cap} ${s.capBL}`} data-pop>宇宙甲子園 CanSat部門。<br />本番の日も、雨だった。</p>
+        <span className={`${s.sfx} ${s.fieldSfx}`} data-pop>ザザァァ</span>
+      </>
+    ),
+  },
+  {
+    id: 'face', x: 62, y: 57, w: 36, h: 21, tone: 'speed', label: '雨に驚く主人公の顔のアップ',
+    children: (
+      <>
+        <HeroFace expr="shock" className={s.face} />
+        <p className={`${s.bubble} ${s.faceBubble}`} data-pop>雨…!?</p>
+        <span className={`${s.sfx} ${s.red} ${s.gogo}`} data-pop>ゴゴゴ</span>
+      </>
+    ),
+  },
+  {
+    id: 'result', x: 2, y: 80, w: 96, h: 18, label: '結果発表：全国準優勝',
+    children: (
+      <>
+        <div className={s.burst} data-pop>全国準優勝</div>
+        <p className={`${s.bubble} ${s.resultBubble}`} data-pop>負けたのは、<br />雨にだ。</p>
+        <p className={`${s.cap} ${s.capBR}`} data-pop>Arduino、ESP32、LoRa、WiFi、Bluetooth。<br />全部、ここで覚えた。</p>
+      </>
+    ),
+  },
+];
 
 export function Chapter1() {
   const root = useRef<HTMLElement>(null);
+  const page = useRef<HTMLDivElement>(null);
+  const h1 = useRef<HTMLDivElement>(null);
+  const h2 = useRef<HTMLDivElement>(null);
+  const h3 = useRef<HTMLDivElement>(null);
+
   useScrollScene(root, (tl, q) => {
-    tl.from(q(`.${s.intro}`), { xPercent: -120, rotate: -8, duration: 0.15, ease: 'power3.out' }, 0)
-      .fromTo(q(`.${s.cansat}`), { yPercent: -160, rotate: -14 }, { yPercent: 40, rotate: 10, duration: 1, ease: 'sine.inOut' }, 0)
-      .from(q(`.${s.facts}`), { autoAlpha: 0, y: 60, duration: 0.12 }, 0.25)
-      .from(q(`.${s.award}`), { autoAlpha: 0, scale: 0.2, rotate: 30, duration: 0.12, ease: 'back.out(2.2)' }, 0.42)
-      .from(q(`.${s.mono}`), { autoAlpha: 0, scale: 0.5, duration: 0.12, ease: 'back.out(2)' }, 0.62)
-      .from(q(`.${s.foreshadow}`), { autoAlpha: 0, duration: 0.1 }, 0.8);
-  }, 3);
+    const pop = (sel: string, at: number) =>
+      tl.from(q(`[data-koma="${sel}"] [data-pop]`), { autoAlpha: 0, scale: 0.6, duration: 0.03, stagger: 0.02, ease: 'back.out(2)' }, at);
+
+    addCameraPath(tl, page.current, [
+      { ids: 'all', at: 0 },
+      { ids: ['school'], at: 0.05 },
+      { ids: ['corridor', 'desk'], at: 0.3 },
+      { ids: ['desk'], at: 0.5, pad: 0.95 },
+      { ids: ['field'], at: 0.62 },
+      { ids: ['face'], at: 0.78, duration: 0.04, pad: 0.96 },
+      { ids: ['result'], at: 0.88 },
+      { ids: 'all', at: 1.08, duration: 0.08 },
+    ]);
+    // 校門へ歩いていく
+    addWalk(tl, h1.current, { from: '6%', to: '38%', at: 0.1, duration: 0.18, steps: 4 });
+    pop('school', 0.12);
+    // 廊下から部室へ、コマの境目をまたいで歩く
+    addWalk(tl, h2.current, { from: '4%', to: '58%', at: 0.36, duration: 0.18, steps: 5 });
+    pop('corridor', 0.38);
+    pop('desk', 0.56);
+    // 本番：CanSat が雨の中を落ちる
+    tl.fromTo(q('[data-cansat]'), { yPercent: -120, rotate: -14 }, { yPercent: 110, rotate: 12, duration: 0.18, ease: 'sine.in' }, 0.64);
+    pop('field', 0.66);
+    tl.from(q(`.${s.face}`), { scale: 1.4, duration: 0.05, ease: 'power3.out' }, 0.8);
+    pop('face', 0.81);
+    pop('result', 0.9);
+    // 主人公はコマの外へ歩き去り、次の章へ
+    addWalk(tl, h3.current, { from: '62%', to: '104%', at: 0.98, duration: 0.12, steps: 3 });
+    tl.from(q(`.${s.foreshadow}`), { autoAlpha: 0, y: 30, duration: 0.04 }, 1.12).to({}, { duration: 0.05 });
+  }, 8);
 
   return (
     <section id="ch1" ref={root} className={c.section} aria-labelledby="ch1-title">
+      <h2 id="ch1-title" className="sr-only">Chapter 1 雨の中のCanSat</h2>
       <div data-stage className={`${c.stage} ${s.stage}`}>
-        <RainCanvas />
-        <Panel className={`${c.intro} ${s.intro}`} tilt={-1.5} data-flow>
-          <span className="chapterLabel">CHAPTER 1</span>
-          <h2 id="ch1-title" className={c.introTitle}>雨の中のCanSat</h2>
-          <p>高校時代。空き缶サイズの人工衛星、CanSat。</p>
-        </Panel>
-        <div className={s.cansat} data-flow><Slot id="ch1/cansat" fallback={<CanSat />} className={s.cansatSvg} /></div>
-        <SpeechBox variant="caption" className={s.facts} data-flow>
-          宇宙甲子園（Space Koshien）CanSat部門。<br />
-          <b>Arduino / ESP32 / LoRa / WiFi / Bluetooth</b> を、ここで初めて手で覚えた。
-        </SpeechBox>
-        <div className={`${c.burst} ${s.award}`} data-flow>全国<br />準優勝</div>
-        <SpeechBox className={`${c.monologue} ${s.mono}`} data-flow>
-          敵は、雨だった。<br />何度も計画が崩れた。
-        </SpeechBox>
+        <MangaPage ref={page} aspect={2 / 3} komas={KOMAS}>
+          <Hero ref={h1} className={s.hero1} height="7cqw" style={{ top: '23.4%', left: '6%' }} label="校門へ向かう主人公" />
+          <Hero ref={h2} className={s.hero2} height="25cqw" style={{ top: '37.6%', left: '4%' }} label="廊下を歩いて部室へ入る主人公" />
+          <Hero ref={h3} className={s.hero3} height="15cqw" style={{ top: '87.2%', left: '62%' }} label="結果を胸に歩き出す主人公" />
+        </MangaPage>
         <p className={s.foreshadow} data-flow>——この雨のことを、僕はずっと覚えていた。</p>
       </div>
     </section>

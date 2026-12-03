@@ -5,6 +5,7 @@ import { Panel } from '../components/Panel';
 import { SpeechBox } from '../components/SpeechBox';
 import { ProjectCard } from '../components/ProjectCard';
 import { byChapter } from '../data/projects';
+import { Hero, addWalk } from '../components/Hero';
 import c from './chapter.module.css';
 import s from './Chapter5.module.css';
 
@@ -19,7 +20,9 @@ const WINDOWS = [
 
 export function Chapter5() {
   const root = useRef<HTMLElement>(null);
+  const hero = useRef<HTMLDivElement>(null);
   useScrollScene(root, (tl, q) => {
+    addWalk(tl, hero.current, { from: '-8%', to: '104%', at: 0.6, duration: 0.36, steps: 7 });
     tl.to(q(`.${s.curtainL}`), { xPercent: -100, duration: 0.2, ease: 'power2.inOut' }, 0)
       .to(q(`.${s.curtainR}`), { xPercent: 100, duration: 0.2, ease: 'power2.inOut' }, 0)
       .from(q(`.${s.intro}`), { yPercent: -140, duration: 0.1, ease: 'power3.out' }, 0.12)
@@ -53,6 +56,7 @@ export function Chapter5() {
               <pre className={s.body}>{w.body}</pre>
             </div>
           ))}
+          <Hero ref={hero} outfit="hoodie" accent="#e0a526" className={s.hero} height="min(24vh, 30vw)" style={{ left: '-8%', bottom: '0.6vh' }} label="並んだ窓の中を歩く主人公" />
         </div>
         <SpeechBox className={`${c.monologue} ${s.mono}`} data-flow>
           窓は、コマだ。<br />並べ方を決めるのは、僕だ。
