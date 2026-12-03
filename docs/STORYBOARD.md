@@ -1,6 +1,6 @@
 # STORYBOARD
 
-1 unit = 170vh, 43.2 units in total (about 73 screens). The project list comes after the fixed stage as an ordinary page.
+1 unit = 170vh, 45.4 units in total (about 77 screens). The project list comes after the fixed stage as an ordinary page.
 
 | time | scene | ground | 3D | type / diagrams | transition |
 | --- | --- | --- | --- | --- | --- |
@@ -25,3 +25,5 @@
 Logos: `public/logos/` (Simple Icons, CC0; Odin from odin-lang.org, Chimera Linux from chimera-linux.org). They are trademarks of their owners.
 
 Times after 13.55 in the table above are from before EDGE and TERMINAL were inserted (each +2.6); the code holds the current values.
+
+WHOAMI (4.4–6.5, ame ground) was inserted after CORE: a braille self-portrait typed in a terminal and the halftone avatar; every later time shifted +2.2. Contacts live in `src/data/contact.ts` (null url = hidden). Regenerate the portrait with `python3 blender/portrait.py <photo>`.

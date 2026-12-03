@@ -4,13 +4,15 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { S, COLORS, STAGE } from './world/state';
 import { ProjectCard } from './components/ProjectCard';
 import { projects, GITHUB_PROFILE, type Project } from './data/projects';
+import { PORTRAIT, PORTRAIT_COLOR } from './data/portrait';
+import { CONTACTS } from './data/contact';
 import { reducedMotion } from './hooks/useReducedMotion';
 import { Logo, Circuit, Scope, Telemetry, Chirp, Packet, Gantt, Syscalls, Packages, Code, Pipeline, Stack, HexDump, Ticker, Tools, Cheri, Kernels, Path, Mesh, Term, braille } from './Diagrams';
 import s from './Experience.module.css';
 
 const World = lazy(() => import('./world/World'));
 
-const SCENES = 43.2; // タイムラインの長さ（単位）
+const SCENES = 45.4; // タイムラインの長さ（単位）
 const VH_PER_UNIT = 170;
 
 const P = Object.fromEntries(projects.map((p) => [p.id, p]));
@@ -34,9 +36,9 @@ const SHOT: Record<string, Shot> = {
 
 /** 上の黒帯に出す場面名（タイムラインの時刻 → 名前） */
 const CHAPTERS: [number, string][] = [
-  [0, '00 POST'], [1.45, '01 CORE'], [4.4, '— INDEX'], [5.5, '02 CIRCUIT'], [8.12, '03 HARDWARE'], [10.95, '04 RADIO'],
-  [13.55, '05 EDGE'], [16.15, '06 KERNEL'], [18.9, '07 SOURCE'], [21.5, '08 LANGUAGE'], [25.2, '09 UNIX'], [28.22, '10 WEB'],
-  [30.85, '11 DESKTOP'], [33.6, '12 TERMINAL'], [36.2, '13 FUTURE'], [39.5, '— RECAP'], [41.4, '— CREDITS'],
+  [0, '00 POST'], [1.45, '01 CORE'], [4.4, '— WHOAMI'], [6.6, '— INDEX'], [7.7, '02 CIRCUIT'], [10.32, '03 HARDWARE'], [13.15, '04 RADIO'],
+  [15.75, '05 EDGE'], [18.35, '06 KERNEL'], [21.1, '07 SOURCE'], [23.7, '08 LANGUAGE'], [27.4, '09 UNIX'], [30.42, '10 WEB'],
+  [33.05, '11 DESKTOP'], [35.8, '12 TERMINAL'], [38.4, '13 FUTURE'], [41.7, '— RECAP'], [43.6, '— CREDITS'],
 ];
 
 const POST = [
@@ -253,155 +255,168 @@ export function Experience() {
       under(4.36, C.ame);
       hide($('burst'), 4.36, 0.01);
 
+      /* ===== WHOAMI — 水色の地。点字の肖像と、網点の写真 ===== */
+      show($('who'), 4.4, 0.02);
+      head('who-h', 4.42, 6.3);
+      show($('who-term'), 4.45, 0.08, { y: 40 });
+      type(`${$('who-term')} [data-type]`, 4.5, 0.12, 0.6);
+      tl.fromTo(q('[data-portrait]'), { clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)', duration: 0.6, ease: 'steps(42)' }, 4.65);
+      fx(4.65, 'glitch', 1, 0.15);
+      show($('who-photo'), 5.2, 0.06, { scale: 0.7, rotate: -6 });
+      fx(5.2, 'rgb', 1, 0.2);
+      type(`${$('who-photo')} [data-type]`, 5.3, 0.1, 0.12);
+      hide($('who'), 6.35, 0.06);
+      flash(6.45, C.ame);
+
       /* ===== INDEX — 水色の地に、図形と目次 ===== */
-      show($('menu'), 4.4, 0.02);
+      show($('menu'), 6.6, 0.02);
       (['ring', 'minus', 'plus', 'diamond'] as const).forEach((k, i) => {
-        tl.fromTo(q(`[data-shape="${k}"]`), { autoAlpha: 0, scale: 0.2, rotate: -90 }, { autoAlpha: 1, scale: 1, rotate: 0, duration: 0.1, ease: 'back.out(2)' }, 4.45 + i * 0.22);
-        if (i < 3) tl.to(q(`[data-shape="${k}"]`), { autoAlpha: 0, scale: 1.6, duration: 0.05 }, 4.45 + i * 0.22 + 0.18);
+        tl.fromTo(q(`[data-shape="${k}"]`), { autoAlpha: 0, scale: 0.2, rotate: -90 }, { autoAlpha: 1, scale: 1, rotate: 0, duration: 0.1, ease: 'back.out(2)' }, 6.65 + i * 0.22);
+        if (i < 3) tl.to(q(`[data-shape="${k}"]`), { autoAlpha: 0, scale: 1.6, duration: 0.05 }, 6.65 + i * 0.22 + 0.18);
       });
-      type(`${$('menu')} li`, 4.45, 0.06, 0.07);
-      iris(5.38, C.ink);
-      hide($('menu'), 5.48, 0.01);
-      under(5.48, C.ink);
+      type(`${$('menu')} li`, 6.65, 0.06, 0.07);
+      iris(7.58, C.ink);
+      hide($('menu'), 7.68, 0.01);
+      under(7.68, C.ink);
 
       /* ===== 02 CIRCUIT — 基板の上を低く飛ぶ。配線が伸び、信号が走る ===== */
-      shot(5.5, 'pcb');
-      cam(5.5, 1.4, { x: 2.5, y: 2.2, z: STAGE.pcb + 5, tx: 0, ty: 0, tz: STAGE.pcb });
-      val(5.55, 1.2, { wire: 1 }, 'power1.inOut');
-      val(6.2, 1.0, { pulse: 1 });
-      head('pcb-h', 5.62, 6.65);
-      pop(`${$('pins')} > *`, 6.0, 0.06);
-      show($('pins'), 6.0, 0.01);
-      hide($('pins'), 6.9);
-      show($('scope'), 6.25, 0.12, { x: 40 });
-      draw(`${$('scope')} [data-draw]`, 6.3, 0.6);
-      show($('pcb-box'), 6.7, 0.15, { y: 30 });
-      fx(6.9, 'rgb', 1, 0.25);
-      cam(6.9, 0.7, { x: 0, y: 24, z: STAGE.pcb + 0.5, roll: 0.6, fov: 46 }, 'power2.inOut');
-      show($('circuit'), 7.25, 0.02);
-      draw(`${$('circuit')} [data-draw]`, 7.25, 0.4, 0.006);
-      pop(`${$('circuit')} [data-pop]`, 7.55, 0.004);
-      pop(`${$('tools')} > *`, 7.5, 0.08);
-      show($('tools'), 7.5, 0.01);
-      hide($('scope'), 7.9);
-      hide($('pcb-box'), 7.95);
-      hide($('tools'), 8.0);
-      hide($('circuit'), 8.05);
-      shutter(8.05);
+      shot(7.7, 'pcb');
+      cam(7.7, 1.4, { x: 2.5, y: 2.2, z: STAGE.pcb + 5, tx: 0, ty: 0, tz: STAGE.pcb });
+      val(7.75, 1.2, { wire: 1 }, 'power1.inOut');
+      val(8.4, 1.0, { pulse: 1 });
+      head('pcb-h', 7.82, 8.85);
+      pop(`${$('pins')} > *`, 8.2, 0.06);
+      show($('pins'), 8.2, 0.01);
+      hide($('pins'), 9.1);
+      show($('scope'), 8.45, 0.12, { x: 40 });
+      draw(`${$('scope')} [data-draw]`, 8.5, 0.6);
+      show($('pcb-box'), 8.9, 0.15, { y: 30 });
+      fx(9.1, 'rgb', 1, 0.25);
+      cam(9.1, 0.7, { x: 0, y: 24, z: STAGE.pcb + 0.5, roll: 0.6, fov: 46 }, 'power2.inOut');
+      show($('circuit'), 9.45, 0.02);
+      draw(`${$('circuit')} [data-draw]`, 9.45, 0.4, 0.006);
+      pop(`${$('circuit')} [data-pop]`, 9.75, 0.004);
+      pop(`${$('tools')} > *`, 9.7, 0.08);
+      show($('tools'), 9.7, 0.01);
+      hide($('scope'), 10.1);
+      hide($('pcb-box'), 10.15);
+      hide($('tools'), 10.2);
+      hide($('circuit'), 10.25);
+      shutter(10.25);
 
       /* ===== 03 HARDWARE — 空き缶の衛星 ===== */
-      flash(8.15, C.paper);
-      under(8.15, C.paper);
-      shot(8.15, 'cansat');
-      punch(8.15, 40);
-      cam(8.15, 2.7, { x: 1.2, y: 1.1, z: -61.8, tx: -0.2, ty: 2.6 });
-      show($('target'), 8.7, 0.15, { scale: 2 });
-      head('hw-h', 8.75, 9.7);
-      show($('telemetry'), 8.8, 0.12, { x: 40 });
-      count('[data-alt]', 8.85, 1.8, 400, 0, (v) => String(Math.round(v)).padStart(4, '0'));
-      count('[data-vel]', 8.85, 0.3, 0, -5.2, (v) => v.toFixed(1));
-      draw(`${$('telemetry')} [data-draw]`, 8.85, 1.8);
-      show($('hw-box'), 9.75, 0.15, { y: 30 });
-      focus(9.75, 0.2, 5);
-      focus(10.6, 0.15, 0);
-      hide($('hw-box'), 10.8);
-      hide($('target'), 10.8);
-      hide($('telemetry'), 10.8);
-      fx(10.85, 'glitch', 1, 0.15);
+      flash(10.35, C.paper);
+      under(10.35, C.paper);
+      shot(10.35, 'cansat');
+      punch(10.35, 40);
+      cam(10.35, 2.7, { x: 1.2, y: 1.1, z: -61.8, tx: -0.2, ty: 2.6 });
+      show($('target'), 10.9, 0.15, { scale: 2 });
+      head('hw-h', 10.95, 11.9);
+      show($('telemetry'), 11, 0.12, { x: 40 });
+      count('[data-alt]', 11.05, 1.8, 400, 0, (v) => String(Math.round(v)).padStart(4, '0'));
+      count('[data-vel]', 11.05, 0.3, 0, -5.2, (v) => v.toFixed(1));
+      draw(`${$('telemetry')} [data-draw]`, 11.05, 1.8);
+      show($('hw-box'), 11.95, 0.15, { y: 30 });
+      focus(11.95, 0.2, 5);
+      focus(12.8, 0.15, 0);
+      hide($('hw-box'), 13);
+      hide($('target'), 13);
+      hide($('telemetry'), 13);
+      fx(13.05, 'glitch', 1, 0.15);
 
       /* ===== 04 RADIO — 赤。手が ESP32 へ伸びる。電波と、パケットの中身 ===== */
-      flash(10.95, C.red);
-      under(10.95, C.red);
-      set(10.95, { style: 0 });
-      shot(10.95, 'esp32');
-      cam(10.95, 2.5, { x: -0.6, y: 2.2, z: -134 });
-      val(11.0, 0.8, { reach: 1 }, 'power2.out');
-      head('radio-h', 11.05, 11.8);
-      show($('waves'), 11.5, 0.2, { scale: 0.3 });
-      show($('chirp'), 11.6, 0.12, { x: 40 });
-      draw(`${$('chirp')} [data-draw]`, 11.65, 0.08, 0.03);
-      show($('packet'), 12.0, 0.05);
-      pop(`${$('packet')} [data-pop]`, 12.0, 0.05);
-      type(`${$('packet')} [data-type]`, 12.15, 0.4);
-      show($('radio-box'), 12.3, 0.15, { y: 30 });
-      hide($('chirp'), 12.95);
-      hide($('packet'), 12.95);
-      hide($('radio-box'), 12.95);
-      fx(13.0, 'rgb', 1.2, 0.3);
-      show($('split'), 13.0, 0.01);
-      tl.fromTo(q(`${$('split')} > div`), { yPercent: (i) => (i % 2 ? -100 : 100) }, { yPercent: 0, duration: 0.1, stagger: 0.05, ease: 'expo.out' }, 13.02);
-      tl.to(q(`${$('split')} > div`), { yPercent: (i) => (i % 2 ? 100 : -100), duration: 0.08, stagger: 0.04, ease: 'expo.in' }, 13.38);
-      hide($('split'), 13.52, 0.01);
-      hide($('waves'), 13.5);
+      flash(13.15, C.red);
+      under(13.15, C.red);
+      set(13.15, { style: 0 });
+      shot(13.15, 'esp32');
+      cam(13.15, 2.5, { x: -0.6, y: 2.2, z: -134 });
+      val(13.2, 0.8, { reach: 1 }, 'power2.out');
+      head('radio-h', 13.25, 14);
+      show($('waves'), 13.7, 0.2, { scale: 0.3 });
+      show($('chirp'), 13.8, 0.12, { x: 40 });
+      draw(`${$('chirp')} [data-draw]`, 13.85, 0.08, 0.03);
+      show($('packet'), 14.2, 0.05);
+      pop(`${$('packet')} [data-pop]`, 14.2, 0.05);
+      type(`${$('packet')} [data-type]`, 14.35, 0.4);
+      show($('radio-box'), 14.5, 0.15, { y: 30 });
+      hide($('chirp'), 15.15);
+      hide($('packet'), 15.15);
+      hide($('radio-box'), 15.15);
+      fx(15.2, 'rgb', 1.2, 0.3);
+      show($('split'), 15.2, 0.01);
+      tl.fromTo(q(`${$('split')} > div`), { yPercent: (i) => (i % 2 ? -100 : 100) }, { yPercent: 0, duration: 0.1, stagger: 0.05, ease: 'expo.out' }, 15.22);
+      tl.to(q(`${$('split')} > div`), { yPercent: (i) => (i % 2 ? 100 : -100), duration: 0.08, stagger: 0.04, ease: 'expo.in' }, 15.58);
+      hide($('split'), 15.72, 0.01);
+      hide($('waves'), 15.7);
 
       /* ===== 05 EDGE — マイコン 3 台で組むサーバー。基板を真上から ===== */
-      flash(13.55, C.ame);
-      under(13.55, C.ink);
-      set(13.55, { style: 1 });
-      shot(13.55, 'edge');
-      cam(13.55, 2.5, { x: 7, y: 11, z: STAGE.pcb + 7, roll: 0.3 });
-      val(13.55, 1.0, { pulse: 2.5 }, 'power2.in');
-      fx(13.6, 'rgb', 1, 0.2);
-      head('edge-h', 13.65, 14.55);
-      show($('mesh'), 14.3, 0.1, { scale: 0.9 });
-      draw(`${$('mesh')} [data-draw]`, 14.35, 0.35, 0.05);
-      pop(`${$('mesh')} [data-pop]`, 14.35, 0.08);
-      show($('edge-box'), 14.85, 0.15, { y: 30 });
-      hide($('mesh'), 15.95);
-      hide($('edge-box'), 15.95);
-      fx(16.0, 'glitch', 1, 0.15);
+      flash(15.75, C.ame);
+      under(15.75, C.ink);
+      set(15.75, { style: 1 });
+      shot(15.75, 'edge');
+      cam(15.75, 2.5, { x: 7, y: 11, z: STAGE.pcb + 7, roll: 0.3 });
+      val(15.75, 1.0, { pulse: 2.5 }, 'power2.in');
+      fx(15.8, 'rgb', 1, 0.2);
+      head('edge-h', 15.85, 16.75);
+      show($('mesh'), 16.5, 0.1, { scale: 0.9 });
+      draw(`${$('mesh')} [data-draw]`, 16.55, 0.35, 0.05);
+      pop(`${$('mesh')} [data-pop]`, 16.55, 0.08);
+      show($('edge-box'), 17.05, 0.15, { y: 30 });
+      hide($('mesh'), 18.15);
+      hide($('edge-box'), 18.15);
+      fx(18.2, 'glitch', 1, 0.15);
 
       /* ===== 06 KERNEL — 赤。七芒星の前で膝をつく影。中身を覗く ===== */
-      flash(16.15, C.ink);
-      under(16.15, C.red); // 間に EDGE（黒地）が入ったので、赤に戻す
-      set(16.17, { style: 1 });
-      shot(16.17, 'kernel');
-      cam(16.17, 2.6, { y: 2.2, z: -202.5 });
-      show($('star'), 16.2, 0.2, { scale: 0.3, rotate: -60 });
-      tl.fromTo(q(`${$('star')} svg`), { rotate: 0 }, { rotate: -70, duration: 2.6, ease: 'none' }, 16.17);
-      slam('slam-inside', 16.3, 0.06, 16.8);
-      show($('tux'), 16.82, 0.01);
-      punch(16.82, 42);
-      strobe(16.84, 5, 0.04);
-      hide($('tux'), 17.1, 0.02);
-      show($('gantt'), 17.1, 0.12, { x: -40 });
-      tl.fromTo(q('[data-bar]'), { scaleX: 0 }, { scaleX: 1, duration: 0.08, stagger: 0.012, ease: 'power2.out' }, 17.15);
-      show($('syscalls'), 17.3, 0.12, { x: 40 });
-      type(`${$('syscalls')} [data-type]`, 17.35, 0.1, 0.12);
-      show($('kernel-box'), 17.8, 0.15, { y: 30 });
-      hide($('gantt'), 18.5);
-      hide($('syscalls'), 18.5);
-      hide($('kernel-box'), 18.6);
-      hide($('star'), 18.7);
-      shutter(18.75);
+      flash(18.35, C.ink);
+      under(18.35, C.red); // 間に EDGE（黒地）が入ったので、赤に戻す
+      set(18.37, { style: 1 });
+      shot(18.37, 'kernel');
+      cam(18.37, 2.6, { y: 2.2, z: -202.5 });
+      show($('star'), 18.4, 0.2, { scale: 0.3, rotate: -60 });
+      tl.fromTo(q(`${$('star')} svg`), { rotate: 0 }, { rotate: -70, duration: 2.6, ease: 'none' }, 18.37);
+      slam('slam-inside', 18.5, 0.06, 19);
+      show($('tux'), 19.02, 0.01);
+      punch(19.02, 42);
+      strobe(19.04, 5, 0.04);
+      hide($('tux'), 19.3, 0.02);
+      show($('gantt'), 19.3, 0.12, { x: -40 });
+      tl.fromTo(q('[data-bar]'), { scaleX: 0 }, { scaleX: 1, duration: 0.08, stagger: 0.012, ease: 'power2.out' }, 19.35);
+      show($('syscalls'), 19.5, 0.12, { x: 40 });
+      type(`${$('syscalls')} [data-type]`, 19.55, 0.1, 0.12);
+      show($('kernel-box'), 20, 0.15, { y: 30 });
+      hide($('gantt'), 20.7);
+      hide($('syscalls'), 20.7);
+      hide($('kernel-box'), 20.8);
+      hide($('star'), 20.9);
+      shutter(20.95);
 
       /* ===== 07 SOURCE — 光の線のトンネル。ソースから一つずつ ===== */
-      under(18.82, C.ink);
-      shot(18.85, 'stream');
-      cam(18.85, 2.2, { z: -298, roll: 0.3 });
-      val(18.85, 0.6, { speed: 1 }, 'power2.in');
-      show($('src-title'), 18.95, 0.05);
-      scramble(`${$('src-title')} [data-scr]`, 18.95, 0.45);
-      hide($('src-title'), 19.9);
-      show($('pkgs'), 19.15, 0.12, { x: 40 });
-      tl.fromTo(q('[data-pkgs]'), { yPercent: 0 }, { yPercent: -50, duration: 1.8, ease: 'none' }, 19.2);
-      tl.fromTo(q('[data-pbar]'), { scaleX: 0 }, { scaleX: 1, duration: 1.8, ease: 'none' }, 19.2);
-      count('[data-pct]', 19.2, 1.8, 0, 100, (v) => `${Math.round(v)}%`);
-      count('[data-counter]', 19.2, 1.8, 0, 94, (v) => String(Math.round(v)).padStart(3, '0'));
-      fx(19.92, 'pixel', 28, 0.3);
+      under(21.02, C.ink);
+      shot(21.05, 'stream');
+      cam(21.05, 2.2, { z: -298, roll: 0.3 });
+      val(21.05, 0.6, { speed: 1 }, 'power2.in');
+      show($('src-title'), 21.15, 0.05);
+      scramble(`${$('src-title')} [data-scr]`, 21.15, 0.45);
+      hide($('src-title'), 22.1);
+      show($('pkgs'), 21.35, 0.12, { x: 40 });
+      tl.fromTo(q('[data-pkgs]'), { yPercent: 0 }, { yPercent: -50, duration: 1.8, ease: 'none' }, 21.4);
+      tl.fromTo(q('[data-pbar]'), { scaleX: 0 }, { scaleX: 1, duration: 1.8, ease: 'none' }, 21.4);
+      count('[data-pct]', 21.4, 1.8, 0, 100, (v) => `${Math.round(v)}%`);
+      count('[data-counter]', 21.4, 1.8, 0, 94, (v) => String(Math.round(v)).padStart(3, '0'));
+      fx(22.12, 'pixel', 28, 0.3);
       show($('src-box'), 20, 0.15, { y: 30 });
-      hide($('src-box'), 21.05);
-      hide($('pkgs'), 21.05);
+      hide($('src-box'), 23.25);
+      hide($('pkgs'), 23.25);
       val(21, 0.45, { speed: 3 }, 'power3.in'); // スピードランプ
       cam(21, 0.45, { fov: 85 }, 'power3.in');
-      fx(21.3, 'rgb', 1.5, 0.15);
-      flash(21.46, C.paper);
+      fx(23.5, 'rgb', 1.5, 0.15);
+      flash(23.66, C.paper);
 
       /* ===== 08 LANGUAGE — 言葉ごとに色が変わる ===== */
-      cam(21.5, 0.01, { fov: 55, roll: 0 });
-      val(21.5, 0.5, { speed: 0.3 });
+      cam(23.7, 0.01, { fov: 55, roll: 0 });
+      val(23.7, 0.5, { speed: 0.3 });
       LANGS.forEach((l, i) => {
-        const t0 = 21.5 + i * 0.75;
+        const t0 = 23.7 + i * 0.75;
         under(t0, l.bg, 0.01);
         strobe(t0, 2, 0.02);
         show($(`lang-${l.k}`), t0, 0.01);
@@ -410,28 +425,28 @@ export function Experience() {
         type(`${$(`lang-${l.k}`)} [data-type]`, t0 + 0.16, 0.42);
         hide($(`lang-${l.k}`), t0 + 0.72, 0.02);
       });
-      under(23.75, C.ink, 0.01);
-      show($('kaleido'), 23.75, 0.01);
-      tl.fromTo(q(`${$('kaleido')} > *`), { autoAlpha: 0, scale: 0 }, { autoAlpha: 1, scale: 1, duration: 0.05, stagger: { each: 0.02, grid: [3, 3], from: 'center' }, ease: 'back.out(2)' }, 23.75);
-      strobe(23.95, 4, 0.03);
-      hide($('kaleido'), 24.12, 0.02);
-      show($('pix-title'), 24.15, 0.02);
-      scramble(`${$('pix-title')} [data-scr]`, 24.15, 0.3);
-      show($('pipeline'), 24.2, 0.02);
-      pop(`${$('pipeline')} [data-pop]`, 24.2, 0.05);
-      draw(`${$('pipeline')} [data-draw]`, 24.2, 0.4);
-      show($('lang-box'), 24.55, 0.15, { y: 30 });
-      hide($('pix-title'), 25.1);
-      hide($('pipeline'), 25.1);
-      hide($('lang-box'), 25.1);
+      under(25.95, C.ink, 0.01);
+      show($('kaleido'), 25.95, 0.01);
+      tl.fromTo(q(`${$('kaleido')} > *`), { autoAlpha: 0, scale: 0 }, { autoAlpha: 1, scale: 1, duration: 0.05, stagger: { each: 0.02, grid: [3, 3], from: 'center' }, ease: 'back.out(2)' }, 25.95);
+      strobe(26.15, 4, 0.03);
+      hide($('kaleido'), 26.32, 0.02);
+      show($('pix-title'), 26.35, 0.02);
+      scramble(`${$('pix-title')} [data-scr]`, 26.35, 0.3);
+      show($('pipeline'), 26.4, 0.02);
+      pop(`${$('pipeline')} [data-pop]`, 26.4, 0.05);
+      draw(`${$('pipeline')} [data-draw]`, 26.4, 0.4);
+      show($('lang-box'), 26.75, 0.15, { y: 30 });
+      hide($('pix-title'), 27.3);
+      hide($('pipeline'), 27.3);
+      hide($('lang-box'), 27.3);
 
       /* ===== 09 UNIX — Arch → Chimera → FreeBSD。ひとつのことを、うまく ===== */
-      flash(25.18, C.paper);
-      set(25.2, { style: 1 });
-      shot(25.2, 'void');
-      show($('os-rail'), 25.2, 0.01);
+      flash(27.38, C.paper);
+      set(27.4, { style: 1 });
+      shot(27.4, 'void');
+      show($('os-rail'), 27.4, 0.01);
       OSES.forEach((o, i) => {
-        const t0 = 25.2 + i * 0.42, sel = $(`os-${i}`);
+        const t0 = 27.4 + i * 0.42, sel = $(`os-${i}`);
         under(t0, o.bg, 0.01);
         if (i) fx(t0, 'glitch', 0.8, 0.12);
         strobe(t0, 2, 0.02);
@@ -441,106 +456,106 @@ export function Experience() {
         tl.fromTo(q(`${sel} [data-ltext] > *`), { autoAlpha: 0, x: 60 }, { autoAlpha: 1, x: 0, duration: 0.08, stagger: 0.04, ease: 'power3.out' }, t0 + 0.06);
         hide(sel, t0 + 0.4, 0.02);
       });
-      hide($('os-rail'), 26.45, 0.02);
-      under(26.48, C.ink, 0.01);
-      head('unix-h', 26.5, 27.35);
-      show($('mcilroy'), 26.75, 0.1);
-      hide($('mcilroy'), 27.32);
-      strobe(27.35, 2, 0.02);
-      under(27.38, C.yellow, 0.01);
-      show($('cmds'), 27.4, 0.02);
-      type(`${$('cmds')} [data-type]`, 27.42, 0.3);
-      pop(`${$('cmds')} [data-pop]`, 27.5, 0.025);
-      show($('unix-box'), 27.6, 0.12, { y: 30 });
-      hide($('cmds'), 28.15);
-      hide($('unix-box'), 28.15);
+      hide($('os-rail'), 28.65, 0.02);
+      under(28.68, C.ink, 0.01);
+      head('unix-h', 28.7, 29.55);
+      show($('mcilroy'), 28.95, 0.1);
+      hide($('mcilroy'), 29.52);
+      strobe(29.55, 2, 0.02);
+      under(29.58, C.yellow, 0.01);
+      show($('cmds'), 29.6, 0.02);
+      type(`${$('cmds')} [data-type]`, 29.62, 0.3);
+      pop(`${$('cmds')} [data-pop]`, 29.7, 0.025);
+      show($('unix-box'), 29.8, 0.12, { y: 30 });
+      hide($('cmds'), 30.35);
+      hide($('unix-box'), 30.35);
 
       /* ===== 10 WEB — 散らばった窓が並び直す。いま見ているこのページも ===== */
-      under(28.22, C.paper, 0.01);
-      shot(28.22, 'windows');
-      punch(28.22, 46);
-      cam(28.22, 2.4, { y: 3.4, z: -438 });
-      val(28.25, 0.9, { tile: 1 }, 'power2.inOut');
-      show($('web-title'), 28.25, 0.02);
-      scramble(`${$('web-title')} [data-scr]`, 28.25, 0.35);
-      pop(`${$('web-title')} i`, 28.32, 0.06);
-      show($('web-code'), 28.75, 0.1, { x: 40 });
-      type(`${$('web-code')} [data-type]`, 28.8, 0.5);
-      hide($('web-title'), 29.38);
-      hide($('web-code'), 29.38);
-      head('web-h', 29.42, 30.15);
-      show($('web-box'), 29.6, 0.15, { y: 30 });
-      hide($('web-box'), 30.55);
+      under(30.42, C.paper, 0.01);
+      shot(30.42, 'windows');
+      punch(30.42, 46);
+      cam(30.42, 2.4, { y: 3.4, z: -438 });
+      val(30.45, 0.9, { tile: 1 }, 'power2.inOut');
+      show($('web-title'), 30.45, 0.02);
+      scramble(`${$('web-title')} [data-scr]`, 30.45, 0.35);
+      pop(`${$('web-title')} i`, 30.52, 0.06);
+      show($('web-code'), 30.95, 0.1, { x: 40 });
+      type(`${$('web-code')} [data-type]`, 31, 0.5);
+      hide($('web-title'), 31.58);
+      hide($('web-code'), 31.58);
+      head('web-h', 31.62, 32.35);
+      show($('web-box'), 31.8, 0.15, { y: 30 });
+      hide($('web-box'), 32.75);
       // ホイップパン（素早く横に振ってぼかす）
-      cam(30.6, 0.2, { tx: 14 }, 'power4.in');
-      focus(30.6, 0.2, 10);
-      fx(30.65, 'rgb', 1.5, 0.15);
-      flash(30.82, C.paper);
-      focus(30.84, 0.02, 0);
+      cam(32.8, 0.2, { tx: 14 }, 'power4.in');
+      focus(32.8, 0.2, 10);
+      fx(32.85, 'rgb', 1.5, 0.15);
+      flash(33.02, C.paper);
+      focus(33.04, 0.02, 0);
 
       /* ===== 11 DESKTOP — CRT が起動する → Seoritsu. と、毎日の机の層 ===== */
-      under(30.85, C.red);
-      set(30.85, { style: 0 });
-      shot(30.85, 'crt');
-      cam(30.85, 1.0, { x: -0.3, y: 2.6, z: -374.2 });
-      val(30.9, 0.85, { boot: 1 });
-      show($('crt-label'), 30.9, 0.02);
-      type(`${$('crt-label')} span`, 30.91, 0.3);
-      hide($('crt-label'), 31.75);
-      fx(31.75, 'glitch', 1.2, 0.12);
-      flash(31.85, C.ame);
-      show($('desk'), 31.87, 0.02);
-      tl.fromTo(q('[data-desk-dots] i'), { scale: 0 }, { scale: 1, duration: 0.15, stagger: 0.008, ease: 'back.out(3)' }, 31.9);
-      show($('desk-title'), 31.9, 0.15, { scale: 1.5 });
-      show($('stack'), 32.3, 0.01);
-      tl.fromTo(q('[data-layer]'), { autoAlpha: 0, yPercent: 80 }, { autoAlpha: 1, yPercent: 0, duration: 0.08, stagger: { each: 0.08, from: 'end' }, ease: 'expo.out' }, 32.3);
-      show($('desk-box'), 32.8, 0.15, { y: 30 });
-      tl.fromTo(q($('desk')), { clipPath: 'inset(0% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 100%)', duration: 0.12, ease: 'power3.in' }, 33.48);
+      under(33.05, C.red);
+      set(33.05, { style: 0 });
+      shot(33.05, 'crt');
+      cam(33.05, 1.0, { x: -0.3, y: 2.6, z: -374.2 });
+      val(33.1, 0.85, { boot: 1 });
+      show($('crt-label'), 33.1, 0.02);
+      type(`${$('crt-label')} span`, 33.11, 0.3);
+      hide($('crt-label'), 33.95);
+      fx(33.95, 'glitch', 1.2, 0.12);
+      flash(34.05, C.ame);
+      show($('desk'), 34.07, 0.02);
+      tl.fromTo(q('[data-desk-dots] i'), { scale: 0 }, { scale: 1, duration: 0.15, stagger: 0.008, ease: 'back.out(3)' }, 34.1);
+      show($('desk-title'), 34.1, 0.15, { scale: 1.5 });
+      show($('stack'), 34.5, 0.01);
+      tl.fromTo(q('[data-layer]'), { autoAlpha: 0, yPercent: 80 }, { autoAlpha: 1, yPercent: 0, duration: 0.08, stagger: { each: 0.08, from: 'end' }, ease: 'expo.out' }, 34.5);
+      show($('desk-box'), 35, 0.15, { y: 30 });
+      tl.fromTo(q($('desk')), { clipPath: 'inset(0% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 100%)', duration: 0.12, ease: 'power3.in' }, 35.68);
 
       /* ===== 12 TERMINAL — ターミナルの中で MV を流す（点字で描く） ===== */
-      under(33.6, C.ink, 0.01);
-      set(33.6, { style: 1 });
-      shot(33.6, 'void');
-      head('term-h', 33.65, 34.3);
-      iris(34.25, C.paper);
-      under(34.37, C.paper, 0.01);
-      show($('term'), 34.37, 0.02);
-      type(`${$('term')} [data-type]`, 34.4, 0.35, 0.4);
+      under(35.8, C.ink, 0.01);
+      set(35.8, { style: 1 });
+      shot(35.8, 'void');
+      head('term-h', 35.85, 36.5);
+      iris(36.45, C.paper);
+      under(36.57, C.paper, 0.01);
+      show($('term'), 36.57, 0.02);
+      type(`${$('term')} [data-type]`, 36.6, 0.35, 0.4);
       const bra = one('[data-braille]');
       const mv = { f: 0 };
-      tl.fromTo(mv, { f: 0 }, { f: 1, duration: 1.6, ease: 'none', onUpdate: () => { if (bra) bra.textContent = braille(mv.f * 9); } }, 34.4);
-      tl.fromTo(q('[data-tprog]'), { scaleX: 0 }, { scaleX: 1, duration: 1.6, ease: 'none' }, 34.4);
-      fx(35.0, 'pixel', 18, 0.25);
-      show($('term-box'), 35.05, 0.15, { y: 30 });
-      hide($('term-box'), 36.0);
-      hide($('term'), 36.05, 0.04);
-      flash(36.12, C.ink);
+      tl.fromTo(mv, { f: 0 }, { f: 1, duration: 1.6, ease: 'none', onUpdate: () => { if (bra) bra.textContent = braille(mv.f * 9); } }, 36.6);
+      tl.fromTo(q('[data-tprog]'), { scaleX: 0 }, { scaleX: 1, duration: 1.6, ease: 'none' }, 36.6);
+      fx(37.2, 'pixel', 18, 0.25);
+      show($('term-box'), 37.25, 0.15, { y: 30 });
+      hide($('term-box'), 38.2);
+      hide($('term'), 38.25, 0.04);
+      flash(38.32, C.ink);
 
       /* ===== 13 FUTURE — 黒地を、人が歩いて集まってくる。次は英国で ===== */
-      under(36.2, C.ink);
-      set(36.2, { style: 1 });
-      shot(36.2, 'gather');
-      cam(36.2, 3.1, { x: 0, y: 3.2, z: -503 });
-      val(36.25, 2.3, { gather: 1 });
-      slam('slam-next', 36.3, 0.07, 36.8);
-      head('future-h', 36.85, 37.75);
-      show($('path'), 36.95, 0.02);
+      under(38.4, C.ink);
+      set(38.4, { style: 1 });
+      shot(38.4, 'gather');
+      cam(38.4, 3.1, { x: 0, y: 3.2, z: -503 });
+      val(38.45, 2.3, { gather: 1 });
+      slam('slam-next', 38.5, 0.07, 39);
+      head('future-h', 39.05, 39.95);
+      show($('path'), 39.15, 0.02);
       pop(`${$('path')} [data-pop]`, 37, 0.14);
-      hide($('path'), 37.75);
-      fx(37.78, 'rgb', 1, 0.2);
-      show($('cheri'), 37.8, 0.1, { x: -40 });
-      pop(`${$('cheri')} [data-pop]`, 37.85, 0.06);
+      hide($('path'), 39.95);
+      fx(39.98, 'rgb', 1, 0.2);
+      show($('cheri'), 40, 0.1, { x: -40 });
+      pop(`${$('cheri')} [data-pop]`, 40.05, 0.06);
       show($('kernels'), 38, 0.1, { x: 40 });
-      pop(`${$('kernels')} [data-pop]`, 38.05, 0.06);
-      show($('future-box'), 38.3, 0.15, { y: 30 });
-      hide($('cheri'), 39.3);
-      hide($('kernels'), 39.3);
-      hide($('future-box'), 39.35);
+      pop(`${$('kernels')} [data-pop]`, 40.25, 0.06);
+      show($('future-box'), 40.5, 0.15, { y: 30 });
+      hide($('cheri'), 41.5);
+      hide($('kernels'), 41.5);
+      hide($('future-box'), 41.55);
 
       /* ===== RECAP — 全場面を素早く切り返す ===== */
-      show($('recap'), 39.5, 0.01);
+      show($('recap'), 41.7, 0.01);
       RECAP.forEach(([k, bg, style], i) => {
-        const t0 = 39.5 + i * 0.12;
+        const t0 = 41.7 + i * 0.12;
         shot(t0, k);
         under(t0, bg, 0.005);
         set(t0, { style });
@@ -549,15 +564,15 @@ export function Experience() {
         punch(t0, SHOT[k].fov);
         if (i % 3 === 2) strobe(t0 + 0.06, 2, 0.02);
       });
-      fx(39.5, 'glitch', 0.6, 1.2);
-      hide($('recap'), 40.7, 0.01);
-      shot(40.7, 'void');
-      under(40.7, C.ink, 0.005);
-      head('final-h', 40.75, 41.35);
+      fx(41.7, 'glitch', 0.6, 1.2);
+      hide($('recap'), 42.9, 0.01);
+      shot(42.9, 'void');
+      under(42.9, C.ink, 0.005);
+      head('final-h', 42.95, 43.55);
 
       /* ===== CREDITS ===== */
-      show($('credits'), 41.4, 0.05);
-      tl.fromTo(q('[data-roll]'), { yPercent: 25 }, { yPercent: -100, duration: 1.7, ease: 'none' }, 41.42);
+      show($('credits'), 43.6, 0.05);
+      tl.fromTo(q('[data-roll]'), { yPercent: 25 }, { yPercent: -100, duration: 1.7, ease: 'none' }, 43.62);
       tl.set({}, {}, SCENES);
 
       // 黒帯の計器表示（場面名・番地・タイムコード・進み具合）
@@ -618,6 +633,26 @@ export function Experience() {
         <div className={s.tickers} data-slot="tickers">
           <Ticker text="Build from scratch" className={s.tickA} />
           <Ticker text="Understand deeper" className={s.tickB} reverse />
+        </div>
+
+        {/* WHOAMI */}
+        <div className={s.who} data-slot="who">
+          <Head k="who-h" lines={['Hi,', "I'm Tatsuya."]} jp="はじめまして、たつやです。" right />
+          <figure className={s.whoTerm} data-slot="who-term" aria-hidden="true">
+            <div className={s.whoBar}><i /><i /><i /><span>kuraokami — whoami</span></div>
+            <code data-type>$ whoami | braille --color</code>
+            <pre data-portrait>{PORTRAIT.map((row, r) => <span key={r}>{runs(row, PORTRAIT_COLOR[r])}{'\n'}</span>)}</pre>
+            <code data-type>tatsuya · student · builds from scratch</code>
+          </figure>
+          <figure className={s.whoPhoto} data-slot="who-photo">
+            <img src="/me/avatar.png" alt="Tatsuya, a silhouette against the sky at dawn" width={480} height={480} />
+            <figcaption>
+              <code data-type>uni    SAK University · CS</code>
+              <code data-type>shell  chimera · river · fish</code>
+              <code data-type>next   UK · CHERI · Arm</code>
+              <code data-type>reach  → end of page</code>
+            </figcaption>
+          </figure>
         </div>
 
         {/* INDEX */}
@@ -842,8 +877,34 @@ export function Scene() {
           <a className={s.github} href={GITHUB_PROFILE} target="_blank" rel="noopener noreferrer">EVERYTHING ON GITHUB →</a>
         </div>
       </section>
+      <section className={s.contact} aria-label="Contact">
+        <img className={s.contactImg} src="/me/avatar.png" alt="" width={480} height={480} />
+        <div>
+          <h2 className={s.contactHead}>Say hi.<small lang="ja">気軽に、どこからでも。</small></h2>
+          <p className={s.contactCmd}>$ cat ~/.contact</p>
+          <ul className={s.contactList}>
+            {CONTACTS.filter((c) => c.url).map((c) => (
+              <li key={c.label}><span>{c.label}</span><a href={c.url!} target={c.url!.startsWith('mailto:') ? undefined : '_blank'} rel="noopener noreferrer">{c.handle} ↗</a></li>
+            ))}
+          </ul>
+        </div>
+      </section>
     </div>
   );
+}
+
+/** 同じ色が続く文字をまとめて 1 つの span にする（1 文字ずつ span だと 3500 個になる） */
+const TONE = ['var(--ame)', 'var(--yellow)', 'var(--red)', 'var(--paper)'];
+function runs(row: string, color: string) {
+  const out: JSX.Element[] = [];
+  const chars = [...row];
+  for (let i = 0; i < chars.length; ) {
+    let j = i;
+    while (j < chars.length && color[j] === color[i]) j++;
+    out.push(<span key={i} style={{ color: TONE[+color[i]] }}>{chars.slice(i, j).join('')}</span>);
+    i = j;
+  }
+  return out;
 }
 
 /** 行ごとにマスクで出る見出し */
