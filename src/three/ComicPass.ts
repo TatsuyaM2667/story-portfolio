@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from "three";
 
 const vert = /* glsl */ `
 varying vec2 vUv;
@@ -128,16 +128,16 @@ export class ComicPass {
     tDepth: { value: null as THREE.Texture | null },
     tNormal: { value: null as THREE.Texture | null },
     res: { value: new THREE.Vector2(1, 1) },
-    uBg: { value: new THREE.Color('#f3efe6') },
-    uRed: { value: new THREE.Color('#d4121e') },
-    uYellow: { value: new THREE.Color('#e0a526') },
-    uAme: { value: new THREE.Color('#3aa7e8') },
+    uBg: { value: new THREE.Color("#f3efe6") },
+    uRed: { value: new THREE.Color("#d4121e") },
+    uYellow: { value: new THREE.Color("#e0a526") },
+    uAme: { value: new THREE.Color("#3aa7e8") },
     fogNear: { value: 30 },
     fogFar: { value: 60 },
     pxScale: { value: 1 },
     uStyle: { value: 0 }, // 0 = 銅版画の斜線, 1 = 網点
-    uInk: { value: new THREE.Color('#0b0b0d') },
-    uPaper: { value: new THREE.Color('#f3efe6') },
+    uInk: { value: new THREE.Color("#0b0b0d") },
+    uPaper: { value: new THREE.Color("#f3efe6") },
     near: { value: 0.1 },
     far: { value: 100 },
     lite: { value: 0 },
@@ -146,10 +146,18 @@ export class ComicPass {
     uPixel: { value: 1 },
     uTime: { value: 0 },
   };
-  private colorRT = new THREE.WebGLRenderTarget(1, 1, { depthTexture: new THREE.DepthTexture(1, 1) });
+  private colorRT = new THREE.WebGLRenderTarget(1, 1, {
+    depthTexture: new THREE.DepthTexture(1, 1),
+  });
   private normalRT = new THREE.WebGLRenderTarget(1, 1);
   private normalMat = new THREE.MeshNormalMaterial();
-  private material = new THREE.ShaderMaterial({ uniforms: this.uniforms, vertexShader: vert, fragmentShader: frag, depthTest: false, depthWrite: false });
+  private material = new THREE.ShaderMaterial({
+    uniforms: this.uniforms,
+    vertexShader: vert,
+    fragmentShader: frag,
+    depthTest: false,
+    depthWrite: false,
+  });
   private quadScene = new THREE.Scene();
   private quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
@@ -158,7 +166,9 @@ export class ComicPass {
     this.uniforms.tColor.value = this.colorRT.texture;
     this.uniforms.tDepth.value = this.colorRT.depthTexture;
     this.uniforms.tNormal.value = this.normalRT.texture;
-    this.quadScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.material));
+    this.quadScene.add(
+      new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.material),
+    );
   }
 
   setSize(w: number, h: number) {
@@ -168,7 +178,11 @@ export class ComicPass {
     this.uniforms.pxScale.value = Math.max(1, w / 1600); // 高解像度でも線の間隔を見た目で保つ
   }
 
-  render(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
+  render(
+    gl: THREE.WebGLRenderer,
+    scene: THREE.Scene,
+    camera: THREE.PerspectiveCamera,
+  ) {
     camera.layers.set(0);
     gl.setRenderTarget(this.colorRT);
     gl.render(scene, camera);

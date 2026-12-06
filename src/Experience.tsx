@@ -1,19 +1,49 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { S, COLORS, STAGE } from './world/state';
-import { ProjectCard } from './components/ProjectCard';
-import { projects, GITHUB_PROFILE, type Project } from './data/projects';
-import { PORTRAIT, PORTRAIT_COLOR } from './data/portrait';
-import { CONTACTS } from './data/contact';
-import { scrollToY } from './hooks/useLenis';
-import { reducedMotion } from './hooks/useReducedMotion';
-import { Logo, Circuit, Scope, Telemetry, Chirp, Packet, Gantt, Syscalls, Packages, Code, Pipeline, Stack, HexDump, Ticker, Tools, Cheri, Kernels, Path, Mesh, Term, braille } from './Diagrams';
-import s from './Experience.module.css';
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { S, COLORS, STAGE } from "./world/state";
+import { ProjectCard } from "./components/ProjectCard";
+import { projects, GITHUB_PROFILE, type Project } from "./data/projects";
+import { PORTRAIT, PORTRAIT_COLOR } from "./data/portrait";
+import { CONTACTS } from "./data/contact";
+import { scrollToY } from "./hooks/useLenis";
+import { reducedMotion } from "./hooks/useReducedMotion";
+import {
+  Logo,
+  Circuit,
+  Scope,
+  Telemetry,
+  Chirp,
+  Packet,
+  Gantt,
+  Syscalls,
+  Packages,
+  Code,
+  Pipeline,
+  Stack,
+  HexDump,
+  Ticker,
+  Tools,
+  Cheri,
+  Kernels,
+  Path,
+  Mesh,
+  Term,
+  braille,
+} from "./Diagrams";
+import s from "./Experience.module.css";
 
-const World = lazy(() => import('./world/World'));
+const World = lazy(() => import("./world/World"));
 
-const SCENES = 45.4; // タイムラインの長さ（単位）
+const SCENES = 46.2; // タイムラインの長さ（単位）
 const VH_PER_UNIT = 170;
 /** 自動スクロールの速さ: 1 単位を何秒で見せるか。総集編の切り返し（0.12 単位）が約 0.5 秒になり、全体で約 3 分 */
 const SEC_PER_UNIT = 4.2;
@@ -24,65 +54,230 @@ const C = COLORS;
 /** カメラの立ち位置（場面と、最後の総集編の両方で使う） */
 type Shot = typeof S.cam & { fog: [number, number] };
 const SHOT: Record<string, Shot> = {
-  core: { x: 4.5, y: 4.5, z: 10, tx: 0, ty: 3, tz: 0, fov: 40, roll: 0, fog: [30, 60] },
-  edge: { x: -7, y: 9, z: STAGE.pcb + 9, tx: 0, ty: 0, tz: STAGE.pcb, fov: 45, roll: 0, fog: [14, 40] },
-  pcb: { x: 0, y: 1.1, z: STAGE.pcb + 13, tx: 0, ty: 0, tz: STAGE.pcb, fov: 50, roll: 0, fog: [14, 40] },
-  cansat: { x: 3.5, y: 1.8, z: -59.5, tx: -0.4, ty: 2.4, tz: -70, fov: 40, roll: 0, fog: [14, 34] },
-  esp32: { x: 0.2, y: 2.7, z: -132.5, tx: 0.5, ty: 1.3, tz: -140, fov: 38, roll: 0, fog: [7, 16] },
-  kernel: { x: 0, y: 1.6, z: -199, tx: 0, ty: 3.4, tz: -215, fov: 42, roll: 0, fog: [20, 40] },
-  stream: { x: 0, y: 3, z: -292, tx: 0, ty: 3, tz: -340, fov: 55, roll: 0, fog: [20, 70] },
-  crt: { x: 1.2, y: 3.1, z: -373, tx: 0, ty: 2.4, tz: -380, fov: 36, roll: 0, fog: [14, 30] },
-  windows: { x: 0, y: 3.8, z: -436, tx: 0, ty: 3.4, tz: -450, fov: 46, roll: 0, fog: [20, 40] },
-  gather: { x: 2.6, y: 2.4, z: -500, tx: 0, ty: 3, tz: -525, fov: 44, roll: 0, fog: [25, 50] },
-  void: { x: 0, y: 3, z: 300, tx: 0, ty: 3, tz: 400, fov: 40, roll: 0, fog: [1, 2] },
+  core: {
+    x: 4.5,
+    y: 4.5,
+    z: 10,
+    tx: 0,
+    ty: 3,
+    tz: 0,
+    fov: 40,
+    roll: 0,
+    fog: [30, 60],
+  },
+  edge: {
+    x: -7,
+    y: 9,
+    z: STAGE.pcb + 9,
+    tx: 0,
+    ty: 0,
+    tz: STAGE.pcb,
+    fov: 45,
+    roll: 0,
+    fog: [14, 40],
+  },
+  pcb: {
+    x: 0,
+    y: 1.1,
+    z: STAGE.pcb + 13,
+    tx: 0,
+    ty: 0,
+    tz: STAGE.pcb,
+    fov: 50,
+    roll: 0,
+    fog: [14, 40],
+  },
+  cansat: {
+    x: 3.5,
+    y: 1.8,
+    z: -59.5,
+    tx: -0.4,
+    ty: 2.4,
+    tz: -70,
+    fov: 40,
+    roll: 0,
+    fog: [14, 34],
+  },
+  esp32: {
+    x: 0.2,
+    y: 2.7,
+    z: -132.5,
+    tx: 0.5,
+    ty: 1.3,
+    tz: -140,
+    fov: 38,
+    roll: 0,
+    fog: [7, 16],
+  },
+  kernel: {
+    x: 0,
+    y: 1.6,
+    z: -199,
+    tx: 0,
+    ty: 3.4,
+    tz: -215,
+    fov: 42,
+    roll: 0,
+    fog: [20, 40],
+  },
+  stream: {
+    x: 0,
+    y: 3,
+    z: -292,
+    tx: 0,
+    ty: 3,
+    tz: -340,
+    fov: 55,
+    roll: 0,
+    fog: [20, 70],
+  },
+  crt: {
+    x: 1.2,
+    y: 3.1,
+    z: -373,
+    tx: 0,
+    ty: 2.4,
+    tz: -380,
+    fov: 36,
+    roll: 0,
+    fog: [14, 30],
+  },
+  windows: {
+    x: 0,
+    y: 3.8,
+    z: -436,
+    tx: 0,
+    ty: 3.4,
+    tz: -450,
+    fov: 46,
+    roll: 0,
+    fog: [20, 40],
+  },
+  gather: {
+    x: 2.6,
+    y: 2.4,
+    z: -500,
+    tx: 0,
+    ty: 3,
+    tz: -525,
+    fov: 44,
+    roll: 0,
+    fog: [25, 50],
+  },
+  void: {
+    x: 0,
+    y: 3,
+    z: 300,
+    tx: 0,
+    ty: 3,
+    tz: 400,
+    fov: 40,
+    roll: 0,
+    fog: [1, 2],
+  },
 };
 
 /** 上の黒帯に出す場面名（タイムラインの時刻 → 名前） */
 const CHAPTERS: [number, string][] = [
-  [0, '00 POST'], [1.45, '01 CORE'], [4.4, '— WHOAMI'], [6.6, '— INDEX'], [7.7, '02 CIRCUIT'], [10.32, '03 HARDWARE'], [13.15, '04 RADIO'],
-  [15.75, '05 EDGE'], [18.35, '06 KERNEL'], [21.1, '07 SOURCE'], [23.7, '08 LANGUAGE'], [27.4, '09 UNIX'], [30.42, '10 WEB'],
-  [33.05, '11 DESKTOP'], [35.8, '12 TERMINAL'], [38.4, '13 FUTURE'], [41.7, '— RECAP'], [43.6, '— CREDITS'],
+  [0, "00 POST"],
+  [1.45, "01 CORE"],
+  [4.4, "— WHOAMI"],
+  [6.6, "— INDEX"],
+  [7.7, "02 CIRCUIT"],
+  [10.32, "03 HARDWARE"],
+  [13.15, "04 RADIO"],
+  [15.75, "05 EDGE"],
+  [18.35, "06 KERNEL"],
+  [21.1, "07 SOURCE"],
+  [23.7, "08 LANGUAGE"],
+  [28.2, "09 UNIX"],
+  [31.22, "10 WEB"],
+  [33.85, "11 DESKTOP"],
+  [36.6, "12 TERMINAL"],
+  [39.2, "13 FUTURE"],
+  [42.5, "— RECAP"],
+  [44.4, "— CREDITS"],
 ];
 
 const POST = [
-  'TATSUYA-BIOS v1.0  (C) TATSUYA',
-  'CPU   : 1 core, curious',
-  'MEMORY TEST : ',
-  'DETECTING DEVICES ... ESP32 / LoRa / CanSat',
-  'LOADING KERNEL ... linux / freebsd',
-  'USERLAND ... zig / odin / rust',
-  'WEB ... react / typescript / bun / wasm',
-  'SCROLL TO BOOT',
+  "TATSUYA-BIOS v1.0  (C) TATSUYA",
+  "CPU   : 1 core, curious",
+  "MEMORY TEST : ",
+  "DETECTING DEVICES ... ESP32 / LoRa / CanSat",
+  "LOADING KERNEL ... linux / freebsd",
+  "USERLAND ... zig / odin / rust",
+  "WEB ... react / typescript / bun / wasm",
+  "SCROLL TO BOOT",
 ];
 
 const LANGS = [
-  { k: 'zig', name: 'Zig', tag: 'No hidden control flow. comptime instead of macros.', jp: '隠れた制御フローがない言語。', bg: C.yellow },
-  { k: 'odin', name: 'Odin', tag: 'Data-oriented. The joy of programming, kept simple.', jp: 'データ指向。書く楽しさを、シンプルに。', bg: C.ame },
-  { k: 'rust', name: 'Rust', tag: 'Memory safety without a garbage collector.', jp: 'GC なしで、メモリ安全。', bg: C.red },
+  {
+    k: "zig",
+    name: "Zig",
+    tag: "No hidden control flow. comptime instead of macros.",
+    jp: "隠れた制御フローがない言語。",
+    bg: C.yellow,
+  },
+  {
+    k: "odin",
+    name: "Odin",
+    tag: "Data-oriented. The joy of programming, kept simple.",
+    jp: "データ指向。書く楽しさを、シンプルに。",
+    bg: C.ame,
+  },
+  {
+    k: "rust",
+    name: "Rust",
+    tag: "Memory safety without a garbage collector.",
+    jp: "GC なしで、メモリ安全。",
+    bg: C.red,
+  },
 ] as const;
 
 const BUILT_WITH: [string, string][] = [
-  ['c', 'C'], ['arduino', 'Arduino'], ['espressif', 'Espressif'], ['linux', 'Linux'], ['archlinux', 'Arch Linux'], ['freebsd', 'FreeBSD'],
-  ['zig', 'Zig'], ['odin', 'Odin'], ['rust', 'Rust'], ['webassembly', 'WebAssembly'], ['react', 'React'], ['typescript', 'TypeScript'],
-  ['bun', 'Bun'], ['threedotjs', 'three.js'], ['wayland', 'Wayland'], ['arm', 'Arm'],
+  ["c", "C"],
+  ["arduino", "Arduino"],
+  ["espressif", "Espressif"],
+  ["linux", "Linux"],
+  ["archlinux", "Arch Linux"],
+  ["freebsd", "FreeBSD"],
+  ["zig", "Zig"],
+  ["odin", "Odin"],
+  ["rust", "Rust"],
+  ["webassembly", "WebAssembly"],
+  ["react", "React"],
+  ["typescript", "TypeScript"],
+  ["bun", "Bun"],
+  ["threedotjs", "three.js"],
+  ["wayland", "Wayland"],
+  ["arm", "Arm"],
 ];
 
 const RECAP: [keyof typeof SHOT, string, number, string][] = [
-  ['core', C.paper, 1, 'CORE'], ['pcb', C.ink, 1, 'CIRCUIT'], ['cansat', C.paper, 1, 'HARDWARE'], ['esp32', C.red, 0, 'RADIO'], ['edge', C.ink, 1, 'EDGE'],
-  ['kernel', C.red, 1, 'KERNEL'], ['stream', C.ink, 1, 'SOURCE'], ['windows', C.paper, 1, 'WEB'], ['crt', C.red, 0, 'DESKTOP'], ['gather', C.ink, 1, 'FUTURE'],
+  ["core", C.paper, 1, "CORE"],
+  ["pcb", C.ink, 1, "CIRCUIT"],
+  ["cansat", C.paper, 1, "HARDWARE"],
+  ["esp32", C.red, 0, "RADIO"],
+  ["edge", C.ink, 1, "EDGE"],
+  ["kernel", C.red, 1, "KERNEL"],
+  ["stream", C.ink, 1, "SOURCE"],
+  ["windows", C.paper, 1, "WEB"],
+  ["crt", C.red, 0, "DESKTOP"],
+  ["gather", C.ink, 1, "FUTURE"],
 ];
 
 /* ---------- 形（決定的に生成） ---------- */
 
 function rng(seed: number) {
-  return () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 }
 
 /** 中心から放射するくさび */
 function burstPath(n = 14) {
-  let d = '';
+  let d = "";
   for (let i = 0; i < n; i++) {
-    const a0 = (i / n) * Math.PI * 2, a1 = a0 + (Math.PI / n) * (0.35 + (i % 3) * 0.2);
+    const a0 = (i / n) * Math.PI * 2,
+      a1 = a0 + (Math.PI / n) * (0.35 + (i % 3) * 0.2);
     d += `M500 500 L${500 + Math.cos(a0) * 900} ${500 + Math.sin(a0) * 900} L${500 + Math.cos(a1) * 900} ${500 + Math.sin(a1) * 900} Z `;
   }
   return d;
@@ -94,28 +289,74 @@ function starPath(n: number, k: number, r = 420) {
     const a = -Math.PI / 2 + (((i * k) % n) / n) * Math.PI * 2;
     return `${(500 + Math.cos(a) * r).toFixed(1)} ${(500 + Math.sin(a) * r).toFixed(1)}`;
   });
-  return `M${pts.join(' L')} Z`;
+  return `M${pts.join(" L")} Z`;
 }
 
 function confetti(n = 26) {
   const r = rng(4);
   const cols = [C.red, C.yellow, C.ame, C.paper, C.ink];
-  return Array.from({ length: n }, (_, i) => ({ x: r() * 100, y: r() * 100, s: 1.5 + r() * 9, c: cols[i % cols.length] }));
+  return Array.from({ length: n }, (_, i) => ({
+    x: r() * 100,
+    y: r() * 100,
+    s: 1.5 + r() * 9,
+    c: cols[i % cols.length],
+  }));
 }
 
 const OSES = [
-  { k: 'archlinux', name: 'Arch Linux', tag: 'Assembled by hand. I learned what a system is made of.', jp: '自分で組んで、中身を知った。', bg: C.ame },
-  { k: 'chimeralinux.png', name: 'Chimera Linux', tag: 'musl, dinit, a BSD userland. It could be smaller.', jp: 'もっと小さくできると知った。', bg: C.paper },
-  { k: 'freebsd', name: 'FreeBSD', tag: 'A whole system, kept in one tree.', jp: 'ひとつの木で育つ、ひとつのシステム。', bg: C.red },
+  {
+    k: "archlinux",
+    name: "Arch Linux",
+    tag: "Assembled by hand. I learned what a system is made of.",
+    jp: "自分で組んで、中身を知った。",
+    bg: C.ame,
+  },
+  {
+    k: "chimeralinux.png",
+    name: "Chimera Linux",
+    tag: "musl, dinit, a BSD userland. It could be smaller.",
+    jp: "もっと小さくできると知った。",
+    bg: C.paper,
+  },
+  {
+    k: "freebsd",
+    name: "FreeBSD",
+    tag: "A whole system, kept in one tree.",
+    jp: "ひとつの木で育つ、ひとつのシステム。",
+    bg: C.red,
+  },
 ] as const;
 
-const GLYPHS = '01#%&$@<>/=+*ABCDEF';
+const GLYPHS = "01#%&$@<>/=+*ABCDEF";
 const $ = (k: string) => `[data-slot="${k}"]`;
 
 export function Experience() {
   const root = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const [auto, setAuto] = useState(!reducedMotion); // 既定でオン。動きを減らす設定の人にはオフ
+  const [nudge, setNudge] = useState(false);
+
+  // 手でスクロールしていて止まったら「まだ続く」を出す。最後まで来たら出さない
+  useEffect(() => {
+    if (auto) return setNudge(false);
+    let timer = 0;
+    const check = () => {
+      setNudge(false);
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const el = track.current;
+        if (!el) return;
+        const end = el.offsetTop + el.offsetHeight - innerHeight;
+        setNudge(window.scrollY > 40 && window.scrollY < end - 40);
+      }, 1400);
+    };
+    check();
+    addEventListener("scroll", check, { passive: true });
+    return () => {
+      clearTimeout(timer);
+      removeEventListener("scroll", check);
+    };
+  }, [auto]);
 
   // 自動スクロール（既定でオン）。ホイール・タッチ・キー操作で止まり、タイムラインの終わりで止まる
   useEffect(() => {
@@ -134,14 +375,14 @@ export function Experience() {
       raf = requestAnimationFrame(step);
     });
     const opts = { passive: true };
-    addEventListener('wheel', stop, opts);
-    addEventListener('touchstart', stop, opts);
-    addEventListener('keydown', stop);
+    addEventListener("wheel", stop, opts);
+    addEventListener("touchstart", stop, opts);
+    addEventListener("keydown", stop);
     return () => {
       cancelAnimationFrame(raf);
-      removeEventListener('wheel', stop);
-      removeEventListener('touchstart', stop);
-      removeEventListener('keydown', stop);
+      removeEventListener("wheel", stop);
+      removeEventListener("touchstart", stop);
+      removeEventListener("keydown", stop);
     };
   }, [auto]);
   const burst = useMemo(() => burstPath(), []);
@@ -154,471 +395,929 @@ export function Experience() {
     const one = (sel: string) => q(sel)[0] as HTMLElement | undefined;
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({
-        defaults: { ease: 'power2.inOut' },
-        scrollTrigger: { trigger: track.current, start: 'top top', end: 'bottom bottom', scrub: reducedMotion ? true : 1 },
+        defaults: { ease: "power2.inOut" },
+        scrollTrigger: {
+          trigger: track.current,
+          start: "top top",
+          end: "bottom bottom",
+          scrub: reducedMotion ? true : 1,
+        },
       });
 
       /* ---- 道具 ---- */
-      const cam = (t: number, d: number, v: Partial<typeof S.cam>, ease = 'none') => tl.to(S.cam, { ...v, duration: d, ease }, t);
+      const cam = (
+        t: number,
+        d: number,
+        v: Partial<typeof S.cam>,
+        ease = "none",
+      ) => tl.to(S.cam, { ...v, duration: d, ease }, t);
       const shot = (t: number, k: keyof typeof SHOT) => {
-        const { fog: [near, far], ...c } = SHOT[k];
+        const {
+          fog: [near, far],
+          ...c
+        } = SHOT[k];
         tl.set(S.cam, c, t);
         tl.set(S.fog, { near, far }, t);
       };
-      const val = (t: number, d: number, v: Partial<typeof S>, ease = 'none') => tl.to(S, { ...v, duration: d, ease }, t);
+      const val = (t: number, d: number, v: Partial<typeof S>, ease = "none") =>
+        tl.to(S, { ...v, duration: d, ease }, t);
       const set = (t: number, v: Partial<typeof S>) => tl.set(S, v, t);
-      const under = (t: number, hex: string, d = 0.02) => tl.to(q('[data-under]'), { backgroundColor: hex, duration: d, ease: 'none' }, t);
-      const flash = (t: number, hex: string) => tl.fromTo(q('[data-flash]'), { autoAlpha: 1, backgroundColor: hex }, { autoAlpha: 0, duration: 0.12, ease: 'power2.out', immediateRender: false }, t);
-      const show = (sel: string, t: number, d = 0.15, from: gsap.TweenVars = {}) =>
-        tl.fromTo(q(sel), { autoAlpha: 0, ...from }, { autoAlpha: 1, x: 0, y: 0, xPercent: 0, yPercent: 0, scale: 1, rotate: 0, duration: d, ease: 'power3.out' }, t);
-      const hide = (sel: string, t: number, d = 0.08, to: gsap.TweenVars = {}) => tl.to(q(sel), { autoAlpha: 0, duration: d, ease: 'power2.in', ...to }, t);
+      const under = (t: number, hex: string, d = 0.02) =>
+        tl.to(
+          q("[data-under]"),
+          { backgroundColor: hex, duration: d, ease: "none" },
+          t,
+        );
+      const flash = (t: number, hex: string) =>
+        tl.fromTo(
+          q("[data-flash]"),
+          { autoAlpha: 1, backgroundColor: hex },
+          {
+            autoAlpha: 0,
+            duration: 0.12,
+            ease: "power2.out",
+            immediateRender: false,
+          },
+          t,
+        );
+      const show = (
+        sel: string,
+        t: number,
+        d = 0.15,
+        from: gsap.TweenVars = {},
+      ) =>
+        tl.fromTo(
+          q(sel),
+          { autoAlpha: 0, ...from },
+          {
+            autoAlpha: 1,
+            x: 0,
+            y: 0,
+            xPercent: 0,
+            yPercent: 0,
+            scale: 1,
+            rotate: 0,
+            duration: d,
+            ease: "power3.out",
+          },
+          t,
+        );
+      const hide = (
+        sel: string,
+        t: number,
+        d = 0.08,
+        to: gsap.TweenVars = {},
+      ) =>
+        tl.to(
+          q(sel),
+          { autoAlpha: 0, duration: d, ease: "power2.in", ...to },
+          t,
+        );
       /** 一文字ずつ叩きつける */
       const slam = (k: string, t: number, gap: number, until: number) => {
         show($(k), t, 0.01);
-        tl.fromTo(q(`${$(k)} > *`), { autoAlpha: 0, scale: 2.4 }, { autoAlpha: 1, scale: 1, duration: 0.05, stagger: gap, ease: 'expo.out' }, t);
+        tl.fromTo(
+          q(`${$(k)} > *`),
+          { autoAlpha: 0, scale: 2.4 },
+          {
+            autoAlpha: 1,
+            scale: 1,
+            duration: 0.05,
+            stagger: gap,
+            ease: "expo.out",
+          },
+          t,
+        );
         hide($(k), until, 0.04);
       };
       /** 行ごとに下から覗かせる見出し（マスク） */
       const head = (k: string, t: number, until: number) => {
         show($(k), t, 0.01);
-        tl.fromTo(q(`${$(k)} i`), { yPercent: 110 }, { yPercent: 0, duration: 0.16, stagger: 0.07, ease: 'expo.out' }, t);
-        tl.to(q(`${$(k)} i`), { yPercent: -110, duration: 0.1, stagger: 0.04, ease: 'expo.in' }, until - 0.12);
+        tl.fromTo(
+          q(`${$(k)} i`),
+          { yPercent: 110 },
+          { yPercent: 0, duration: 0.16, stagger: 0.07, ease: "expo.out" },
+          t,
+        );
+        tl.to(
+          q(`${$(k)} i`),
+          { yPercent: -110, duration: 0.1, stagger: 0.04, ease: "expo.in" },
+          until - 0.12,
+        );
         hide($(k), until, 0.01);
       };
       /** 白黒反転の明滅 */
       const strobe = (t: number, n: number, gap = 0.03) => {
-        for (let i = 0; i < n; i++) tl.set(q('[data-inv]'), { autoAlpha: i % 2 ? 0 : 1 }, t + i * gap);
-        tl.set(q('[data-inv]'), { autoAlpha: 0 }, t + n * gap);
+        for (let i = 0; i < n; i++)
+          tl.set(q("[data-inv]"), { autoAlpha: i % 2 ? 0 : 1 }, t + i * gap);
+        tl.set(q("[data-inv]"), { autoAlpha: 0 }, t + n * gap);
       };
       /** 画面全体の後処理を一瞬だけ強くする */
-      const fx = (t: number, key: 'glitch' | 'rgb' | 'pixel' | 'shake', peak: number, d = 0.2) =>
-        tl.fromTo(S, { [key]: peak }, { [key]: key === 'pixel' ? 1 : 0, duration: d, ease: 'power2.out', immediateRender: false }, t);
+      const fx = (
+        t: number,
+        key: "glitch" | "rgb" | "pixel" | "shake",
+        peak: number,
+        d = 0.2,
+      ) =>
+        tl.fromTo(
+          S,
+          { [key]: peak },
+          {
+            [key]: key === "pixel" ? 1 : 0,
+            duration: d,
+            ease: "power2.out",
+            immediateRender: false,
+          },
+          t,
+        );
       /** 画角を一瞬狭めて戻す（ズームパンチ） */
-      const punch = (t: number, fov: number) => tl.fromTo(S.cam, { fov: fov * 0.7 }, { fov, duration: 0.14, ease: 'expo.out', immediateRender: false }, t);
+      const punch = (t: number, fov: number) =>
+        tl.fromTo(
+          S.cam,
+          { fov: fov * 0.7 },
+          { fov, duration: 0.14, ease: "expo.out", immediateRender: false },
+          t,
+        );
       /** 上下から黒い扉が閉じて開く */
       const shutter = (t: number) => {
-        tl.fromTo(q('[data-shut]'), { scaleY: 0 }, { scaleY: 1, duration: 0.06, ease: 'power3.in', immediateRender: false }, t);
-        tl.to(q('[data-shut]'), { scaleY: 0, duration: 0.07, ease: 'power3.out' }, t + 0.1);
+        tl.fromTo(
+          q("[data-shut]"),
+          { scaleY: 0 },
+          {
+            scaleY: 1,
+            duration: 0.06,
+            ease: "power3.in",
+            immediateRender: false,
+          },
+          t,
+        );
+        tl.to(
+          q("[data-shut]"),
+          { scaleY: 0, duration: 0.07, ease: "power3.out" },
+          t + 0.1,
+        );
       };
       /** 斜めの帯が横切る */
       const wipe = (t: number, hex: string) => {
-        tl.set(q('[data-wipe] i'), { backgroundColor: hex }, t);
-        tl.fromTo(q('[data-wipe] i'), { xPercent: -130 }, { xPercent: 0, duration: 0.06, stagger: 0.012, ease: 'power2.in', immediateRender: false }, t);
-        tl.to(q('[data-wipe] i'), { xPercent: 130, duration: 0.07, stagger: 0.012, ease: 'power2.out' }, t + 0.12);
+        tl.set(q("[data-wipe] i"), { backgroundColor: hex }, t);
+        tl.fromTo(
+          q("[data-wipe] i"),
+          { xPercent: -130 },
+          {
+            xPercent: 0,
+            duration: 0.06,
+            stagger: 0.012,
+            ease: "power2.in",
+            immediateRender: false,
+          },
+          t,
+        );
+        tl.to(
+          q("[data-wipe] i"),
+          { xPercent: 130, duration: 0.07, stagger: 0.012, ease: "power2.out" },
+          t + 0.12,
+        );
       };
       /** 円が広がって画面を覆う */
       const iris = (t: number, hex: string) => {
-        tl.fromTo(q('[data-iris]'), { autoAlpha: 1, backgroundColor: hex, clipPath: 'circle(0% at 50% 50%)' }, { clipPath: 'circle(75% at 50% 50%)', duration: 0.1, ease: 'power2.in', immediateRender: false }, t);
-        tl.set(q('[data-iris]'), { autoAlpha: 0 }, t + 0.12);
+        tl.fromTo(
+          q("[data-iris]"),
+          {
+            autoAlpha: 1,
+            backgroundColor: hex,
+            clipPath: "circle(0% at 50% 50%)",
+          },
+          {
+            clipPath: "circle(75% at 50% 50%)",
+            duration: 0.1,
+            ease: "power2.in",
+            immediateRender: false,
+          },
+          t,
+        );
+        tl.set(q("[data-iris]"), { autoAlpha: 0 }, t + 0.12);
       };
       /** 被写界深度（ピント送り） */
-      const focus = (t: number, d: number, px: number) => tl.to(q('[data-canvas]'), { filter: `blur(${px}px)`, duration: d, ease: 'power2.inOut' }, t);
-      const draw = (sel: string, t: number, d: number, stagger = 0) => tl.fromTo(q(sel), { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: d, stagger, ease: 'power1.inOut' }, t);
-      const pop = (sel: string, t: number, stagger: gsap.StaggerVars | number = 0.05) => tl.fromTo(q(sel), { autoAlpha: 0, scale: 0.6 }, { autoAlpha: 1, scale: 1, duration: 0.06, stagger, ease: 'back.out(2)' }, t);
+      const focus = (t: number, d: number, px: number) =>
+        tl.to(
+          q("[data-canvas]"),
+          { filter: `blur(${px}px)`, duration: d, ease: "power2.inOut" },
+          t,
+        );
+      const draw = (sel: string, t: number, d: number, stagger = 0) =>
+        tl.fromTo(
+          q(sel),
+          { strokeDashoffset: 1 },
+          { strokeDashoffset: 0, duration: d, stagger, ease: "power1.inOut" },
+          t,
+        );
+      const pop = (
+        sel: string,
+        t: number,
+        stagger: gsap.StaggerVars | number = 0.05,
+      ) =>
+        tl.fromTo(
+          q(sel),
+          { autoAlpha: 0, scale: 0.6 },
+          {
+            autoAlpha: 1,
+            scale: 1,
+            duration: 0.06,
+            stagger,
+            ease: "back.out(2)",
+          },
+          t,
+        );
       /** タイプライター */
       const type = (sel: string, t: number, d: number, gap = 0) => {
         q(sel).forEach((el: HTMLElement, i: number) => {
-          const full = (el.dataset.full ??= el.textContent ?? '');
-          el.textContent = '';
+          const full = (el.dataset.full ??= el.textContent ?? "");
+          el.textContent = "";
           const p = { n: 0 };
-          tl.to(p, { n: 1, duration: d, ease: 'none', onUpdate: () => {
-            const k = Math.round(p.n * full.length);
-            el.textContent = full.slice(0, k) + (k > 0 && k < full.length ? '▌' : '');
-          } }, t + i * gap);
+          tl.to(
+            p,
+            {
+              n: 1,
+              duration: d,
+              ease: "none",
+              onUpdate: () => {
+                const k = Math.round(p.n * full.length);
+                el.textContent =
+                  full.slice(0, k) + (k > 0 && k < full.length ? "▌" : "");
+              },
+            },
+            t + i * gap,
+          );
         });
       };
       /** でたらめな記号から正しい文字に落ち着く */
       const scramble = (sel: string, t: number, d: number) => {
         q(sel).forEach((el: HTMLElement) => {
-          const full = (el.dataset.full ??= el.textContent ?? '');
+          const full = (el.dataset.full ??= el.textContent ?? "");
           const p = { n: 0 };
-          tl.fromTo(p, { n: 0 }, { n: 1, duration: d, ease: 'none', immediateRender: false, onUpdate: () => {
-            const k = p.n * full.length;
-            el.textContent = [...full].map((ch, i) => (i < k || ch === ' ' ? ch : GLYPHS[(Math.random() * GLYPHS.length) | 0])).join('');
-          } }, t);
+          tl.fromTo(
+            p,
+            { n: 0 },
+            {
+              n: 1,
+              duration: d,
+              ease: "none",
+              immediateRender: false,
+              onUpdate: () => {
+                const k = p.n * full.length;
+                el.textContent = [...full]
+                  .map((ch, i) =>
+                    i < k || ch === " "
+                      ? ch
+                      : GLYPHS[(Math.random() * GLYPHS.length) | 0],
+                  )
+                  .join("");
+              },
+            },
+            t,
+          );
         });
       };
-      const count = (sel: string, t: number, d: number, from: number, to: number, fmt: (v: number) => string) => {
+      const count = (
+        sel: string,
+        t: number,
+        d: number,
+        from: number,
+        to: number,
+        fmt: (v: number) => string,
+      ) => {
         const el = one(sel);
         const p = { v: from };
-        tl.fromTo(p, { v: from }, { v: to, duration: d, ease: 'none', onUpdate: () => { if (el) el.textContent = fmt(p.v); } }, t);
+        tl.fromTo(
+          p,
+          { v: from },
+          {
+            v: to,
+            duration: d,
+            ease: "none",
+            onUpdate: () => {
+              if (el) el.textContent = fmt(p.v);
+            },
+          },
+          t,
+        );
       };
 
       // 初期状態
-      gsap.set(q('[data-wipe] i'), { xPercent: -130 });
-      gsap.set(q(`${$('os-rail')} li`), { attr: { 'data-on': 0 } });
-      Object.assign(S.cam, { x: 0, y: 3, z: 17, tx: 0, ty: 3, tz: 0, fov: 40, roll: 0 });
+      gsap.set(q("[data-wipe] i"), { xPercent: -130 });
+      gsap.set(q(`${$("os-rail")} li`), { attr: { "data-on": 0 } });
+      Object.assign(S.cam, {
+        x: 0,
+        y: 3,
+        z: 17,
+        tx: 0,
+        ty: 3,
+        tz: 0,
+        fov: 40,
+        roll: 0,
+      });
       Object.assign(S.fog, { near: 30, far: 60 });
-      Object.assign(S, { style: 1, floor: 0, spin: 0, pop: 0, reach: 0, speed: 0, boot: 0, tile: 0, gather: 0, wire: 0, pulse: 0, shake: 0, glitch: 0, rgb: 0, pixel: 1 });
+      Object.assign(S, {
+        style: 1,
+        floor: 0,
+        spin: 0,
+        pop: 0,
+        reach: 0,
+        speed: 0,
+        boot: 0,
+        tile: 0,
+        gather: 0,
+        wire: 0,
+        pulse: 0,
+        shake: 0,
+        glitch: 0,
+        rgb: 0,
+        pixel: 1,
+      });
 
       /* ===== 00 POST — 黒地。起動の自己診断が流れ、名前が割れる ===== */
-      tl.fromTo(q('[data-post] li'), { autoAlpha: 0 }, { autoAlpha: 1, stagger: 0.06, duration: 0.01 }, 0.02);
-      count('[data-mem]', 0.1, 0.35, 0, 16384, (v) => `${Math.round(v)}K${v >= 16383 ? ' OK' : ''}`);
-      hide('[data-hint]', 0.05);
-      fx(0.55, 'glitch', 1, 0.3);
-      tl.to(q('[data-logo-a]'), { xPercent: -16, duration: 0.6, ease: 'power2.in' }, 0.6);
-      tl.to(q('[data-logo-b]'), { xPercent: 16, duration: 0.6, ease: 'power2.in' }, 0.6);
-      tl.to(q('[data-logo]'), { scale: 1.7, autoAlpha: 0, duration: 0.45, ease: 'power3.in' }, 0.85);
+      tl.fromTo(
+        q("[data-post] li"),
+        { autoAlpha: 0 },
+        { autoAlpha: 1, stagger: 0.06, duration: 0.01 },
+        0.02,
+      );
+      count(
+        "[data-mem]",
+        0.1,
+        0.35,
+        0,
+        16384,
+        (v) => `${Math.round(v)}K${v >= 16383 ? " OK" : ""}`,
+      );
+      hide("[data-hint]", 0.05);
+      fx(0.55, "glitch", 1, 0.3);
+      tl.to(
+        q("[data-logo-a]"),
+        { xPercent: -16, duration: 0.6, ease: "power2.in" },
+        0.6,
+      );
+      tl.to(
+        q("[data-logo-b]"),
+        { xPercent: 16, duration: 0.6, ease: "power2.in" },
+        0.6,
+      );
+      tl.to(
+        q("[data-logo]"),
+        { scale: 1.7, autoAlpha: 0, duration: 0.45, ease: "power3.in" },
+        0.85,
+      );
       strobe(1.2, 6, 0.035);
-      hide('[data-post]', 1.3);
-      hide('[data-hex]', 1.3);
+      hide("[data-post]", 1.3);
+      hide("[data-hex]", 1.3);
       flash(1.45, C.paper);
       under(1.45, C.paper);
 
       /* ===== 01 CORE — 回る黒い球、くさび、飛び散る粒 ===== */
-      cam(1.45, 2.9, { x: 4.5, y: 4.5, z: 10, tx: 0, ty: 3, tz: 0 }, 'power2.inOut');
+      cam(
+        1.45,
+        2.9,
+        { x: 4.5, y: 4.5, z: 10, tx: 0, ty: 3, tz: 0 },
+        "power2.inOut",
+      );
       val(1.45, 2.9, { spin: Math.PI * 2 });
-      show($('burst'), 1.45, 0.2, { scale: 0.4 });
-      tl.fromTo(q(`${$('burst')} svg`), { rotate: 0 }, { rotate: 170, duration: 2.9, ease: 'none' }, 1.45);
-      head('core-h', 1.6, 2.6);
-      show($('core-sub'), 1.7, 0.05);
-      type(`${$('core-sub')} span`, 1.72, 0.5);
-      hide($('core-sub'), 2.6);
-      val(2.6, 0.9, { pop: 1 }, 'power2.out');
+      show($("burst"), 1.45, 0.2, { scale: 0.4 });
+      tl.fromTo(
+        q(`${$("burst")} svg`),
+        { rotate: 0 },
+        { rotate: 170, duration: 2.9, ease: "none" },
+        1.45,
+      );
+      head("core-h", 1.6, 2.6);
+      show($("core-sub"), 1.7, 0.05);
+      type(`${$("core-sub")} span`, 1.72, 0.5);
+      hide($("core-sub"), 2.6);
+      val(2.6, 0.9, { pop: 1 }, "power2.out");
       punch(2.6, 40);
-      fx(2.6, 'shake', 1, 0.3);
-      slam('slam-build', 2.75, 0.07, 3.2);
+      fx(2.6, "shake", 1, 0.3);
+      slam("slam-build", 2.75, 0.07, 3.2);
       strobe(3.2, 4);
-      slam('slam-under', 3.32, 0.04, 3.78);
-      show($('tickers'), 3.8, 0.05);
-      tl.fromTo(q(`${$('tickers')} > *`), { xPercent: (i) => (i ? 60 : -60) }, { xPercent: 0, duration: 0.5, ease: 'none' }, 3.8);
-      hide($('tickers'), 4.3, 0.04);
+      slam("slam-under", 3.32, 0.04, 3.78);
+      show($("tickers"), 3.8, 0.05);
+      tl.fromTo(
+        q(`${$("tickers")} > *`),
+        { xPercent: (i) => (i ? 60 : -60) },
+        { xPercent: 0, duration: 0.5, ease: "none" },
+        3.8,
+      );
+      hide($("tickers"), 4.3, 0.04);
       wipe(4.28, C.ame);
       under(4.36, C.ame);
-      hide($('burst'), 4.36, 0.01);
+      hide($("burst"), 4.36, 0.01);
 
       /* ===== WHOAMI — 水色の地。点字の肖像と、網点の写真 ===== */
-      show($('who'), 4.4, 0.02);
-      head('who-h', 4.42, 6.3);
-      show($('who-term'), 4.45, 0.08, { y: 40 });
-      type(`${$('who-term')} [data-type]`, 4.5, 0.12, 0.6);
-      tl.fromTo(q('[data-portrait]'), { clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)', duration: 0.6, ease: 'steps(42)' }, 4.65);
-      fx(4.65, 'glitch', 1, 0.15);
-      show($('who-photo'), 5.2, 0.06, { scale: 0.7, rotate: -6 });
-      fx(5.2, 'rgb', 1, 0.2);
-      type(`${$('who-photo')} [data-type]`, 5.3, 0.1, 0.12);
-      hide($('who'), 6.35, 0.06);
+      show($("who"), 4.4, 0.02);
+      head("who-h", 4.42, 6.3);
+      show($("who-term"), 4.45, 0.08, { y: 40 });
+      type(`${$("who-term")} [data-type]`, 4.5, 0.12, 0.6);
+      tl.fromTo(
+        q("[data-portrait]"),
+        { clipPath: "inset(0 0 100% 0)" },
+        { clipPath: "inset(0 0 0% 0)", duration: 0.6, ease: "steps(42)" },
+        4.65,
+      );
+      fx(4.65, "glitch", 1, 0.15);
+      show($("who-photo"), 5.2, 0.06, { scale: 0.7, rotate: -6 });
+      fx(5.2, "rgb", 1, 0.2);
+      type(`${$("who-photo")} [data-type]`, 5.3, 0.1, 0.12);
+      hide($("who"), 6.35, 0.06);
       flash(6.45, C.ame);
 
       /* ===== INDEX — 水色の地に、図形と目次 ===== */
-      show($('menu'), 6.6, 0.02);
-      (['ring', 'minus', 'plus', 'diamond'] as const).forEach((k, i) => {
-        tl.fromTo(q(`[data-shape="${k}"]`), { autoAlpha: 0, scale: 0.2, rotate: -90 }, { autoAlpha: 1, scale: 1, rotate: 0, duration: 0.1, ease: 'back.out(2)' }, 6.65 + i * 0.22);
-        if (i < 3) tl.to(q(`[data-shape="${k}"]`), { autoAlpha: 0, scale: 1.6, duration: 0.05 }, 6.65 + i * 0.22 + 0.18);
+      show($("menu"), 6.6, 0.02);
+      (["ring", "minus", "plus", "diamond"] as const).forEach((k, i) => {
+        tl.fromTo(
+          q(`[data-shape="${k}"]`),
+          { autoAlpha: 0, scale: 0.2, rotate: -90 },
+          {
+            autoAlpha: 1,
+            scale: 1,
+            rotate: 0,
+            duration: 0.1,
+            ease: "back.out(2)",
+          },
+          6.65 + i * 0.22,
+        );
+        if (i < 3)
+          tl.to(
+            q(`[data-shape="${k}"]`),
+            { autoAlpha: 0, scale: 1.6, duration: 0.05 },
+            6.65 + i * 0.22 + 0.18,
+          );
       });
-      type(`${$('menu')} li`, 6.65, 0.06, 0.07);
+      type(`${$("menu")} li`, 6.65, 0.06, 0.07);
       iris(7.58, C.ink);
-      hide($('menu'), 7.68, 0.01);
+      hide($("menu"), 7.68, 0.01);
       under(7.68, C.ink);
 
       /* ===== 02 CIRCUIT — 基板の上を低く飛ぶ。配線が伸び、信号が走る ===== */
-      shot(7.7, 'pcb');
-      cam(7.7, 1.4, { x: 2.5, y: 2.2, z: STAGE.pcb + 5, tx: 0, ty: 0, tz: STAGE.pcb });
-      val(7.75, 1.2, { wire: 1 }, 'power1.inOut');
+      shot(7.7, "pcb");
+      cam(7.7, 1.4, {
+        x: 2.5,
+        y: 2.2,
+        z: STAGE.pcb + 5,
+        tx: 0,
+        ty: 0,
+        tz: STAGE.pcb,
+      });
+      val(7.75, 1.2, { wire: 1 }, "power1.inOut");
       val(8.4, 1.0, { pulse: 1 });
-      head('pcb-h', 7.82, 8.85);
-      pop(`${$('pins')} > *`, 8.2, 0.06);
-      show($('pins'), 8.2, 0.01);
-      hide($('pins'), 9.1);
-      show($('scope'), 8.45, 0.12, { x: 40 });
-      draw(`${$('scope')} [data-draw]`, 8.5, 0.6);
-      show($('pcb-box'), 8.9, 0.15, { y: 30 });
-      fx(9.1, 'rgb', 1, 0.25);
-      cam(9.1, 0.7, { x: 0, y: 24, z: STAGE.pcb + 0.5, roll: 0.6, fov: 46 }, 'power2.inOut');
-      show($('circuit'), 9.45, 0.02);
-      draw(`${$('circuit')} [data-draw]`, 9.45, 0.4, 0.006);
-      pop(`${$('circuit')} [data-pop]`, 9.75, 0.004);
-      pop(`${$('tools')} > *`, 9.7, 0.08);
-      show($('tools'), 9.7, 0.01);
-      hide($('scope'), 10.1);
-      hide($('pcb-box'), 10.15);
-      hide($('tools'), 10.2);
-      hide($('circuit'), 10.25);
+      head("pcb-h", 7.82, 8.85);
+      pop(`${$("pins")} > *`, 8.2, 0.06);
+      show($("pins"), 8.2, 0.01);
+      hide($("pins"), 9.1);
+      show($("scope"), 8.45, 0.12, { x: 40 });
+      draw(`${$("scope")} [data-draw]`, 8.5, 0.6);
+      show($("pcb-box"), 8.9, 0.15, { y: 30 });
+      fx(9.1, "rgb", 1, 0.25);
+      cam(
+        9.1,
+        0.7,
+        { x: 0, y: 24, z: STAGE.pcb + 0.5, roll: 0.6, fov: 46 },
+        "power2.inOut",
+      );
+      show($("circuit"), 9.45, 0.02);
+      draw(`${$("circuit")} [data-draw]`, 9.45, 0.4, 0.006);
+      pop(`${$("circuit")} [data-pop]`, 9.75, 0.004);
+      pop(`${$("tools")} > *`, 9.7, 0.08);
+      show($("tools"), 9.7, 0.01);
+      hide($("scope"), 10.1);
+      hide($("pcb-box"), 10.15);
+      hide($("tools"), 10.2);
+      hide($("circuit"), 10.25);
       shutter(10.25);
 
       /* ===== 03 HARDWARE — 空き缶の衛星 ===== */
       flash(10.35, C.paper);
       under(10.35, C.paper);
-      shot(10.35, 'cansat');
+      shot(10.35, "cansat");
       punch(10.35, 40);
       cam(10.35, 2.7, { x: 1.2, y: 1.1, z: -61.8, tx: -0.2, ty: 2.6 });
-      show($('target'), 10.9, 0.15, { scale: 2 });
-      head('hw-h', 10.95, 11.9);
-      show($('telemetry'), 11, 0.12, { x: 40 });
-      count('[data-alt]', 11.05, 1.8, 400, 0, (v) => String(Math.round(v)).padStart(4, '0'));
-      count('[data-vel]', 11.05, 0.3, 0, -5.2, (v) => v.toFixed(1));
-      draw(`${$('telemetry')} [data-draw]`, 11.05, 1.8);
-      show($('hw-box'), 11.95, 0.15, { y: 30 });
+      show($("target"), 10.9, 0.15, { scale: 2 });
+      head("hw-h", 10.95, 11.9);
+      show($("telemetry"), 11, 0.12, { x: 40 });
+      count("[data-alt]", 11.05, 1.8, 400, 0, (v) =>
+        String(Math.round(v)).padStart(4, "0"),
+      );
+      count("[data-vel]", 11.05, 0.3, 0, -5.2, (v) => v.toFixed(1));
+      draw(`${$("telemetry")} [data-draw]`, 11.05, 1.8);
+      show($("hw-box"), 11.95, 0.15, { y: 30 });
       focus(11.95, 0.2, 5);
       focus(12.8, 0.15, 0);
-      hide($('hw-box'), 13);
-      hide($('target'), 13);
-      hide($('telemetry'), 13);
-      fx(13.05, 'glitch', 1, 0.15);
+      hide($("hw-box"), 13);
+      hide($("target"), 13);
+      hide($("telemetry"), 13);
+      fx(13.05, "glitch", 1, 0.15);
 
       /* ===== 04 RADIO — 赤。手が ESP32 へ伸びる。電波と、パケットの中身 ===== */
       flash(13.15, C.red);
       under(13.15, C.red);
       set(13.15, { style: 0 });
-      shot(13.15, 'esp32');
+      shot(13.15, "esp32");
       cam(13.15, 2.5, { x: -0.6, y: 2.2, z: -134 });
-      val(13.2, 0.8, { reach: 1 }, 'power2.out');
-      head('radio-h', 13.25, 14);
-      show($('waves'), 13.7, 0.2, { scale: 0.3 });
-      show($('chirp'), 13.8, 0.12, { x: 40 });
-      draw(`${$('chirp')} [data-draw]`, 13.85, 0.08, 0.03);
-      show($('packet'), 14.2, 0.05);
-      pop(`${$('packet')} [data-pop]`, 14.2, 0.05);
-      type(`${$('packet')} [data-type]`, 14.35, 0.4);
-      show($('radio-box'), 14.5, 0.15, { y: 30 });
-      hide($('chirp'), 15.15);
-      hide($('packet'), 15.15);
-      hide($('radio-box'), 15.15);
-      fx(15.2, 'rgb', 1.2, 0.3);
-      show($('split'), 15.2, 0.01);
-      tl.fromTo(q(`${$('split')} > div`), { yPercent: (i) => (i % 2 ? -100 : 100) }, { yPercent: 0, duration: 0.1, stagger: 0.05, ease: 'expo.out' }, 15.22);
-      tl.to(q(`${$('split')} > div`), { yPercent: (i) => (i % 2 ? 100 : -100), duration: 0.08, stagger: 0.04, ease: 'expo.in' }, 15.58);
-      hide($('split'), 15.72, 0.01);
-      hide($('waves'), 15.7);
+      val(13.2, 0.8, { reach: 1 }, "power2.out");
+      head("radio-h", 13.25, 14);
+      show($("waves"), 13.7, 0.2, { scale: 0.3 });
+      show($("chirp"), 13.8, 0.12, { x: 40 });
+      draw(`${$("chirp")} [data-draw]`, 13.85, 0.08, 0.03);
+      show($("packet"), 14.2, 0.05);
+      pop(`${$("packet")} [data-pop]`, 14.2, 0.05);
+      type(`${$("packet")} [data-type]`, 14.35, 0.4);
+      show($("radio-box"), 14.5, 0.15, { y: 30 });
+      hide($("chirp"), 15.15);
+      hide($("packet"), 15.15);
+      hide($("radio-box"), 15.15);
+      fx(15.2, "rgb", 1.2, 0.3);
+      show($("split"), 15.2, 0.01);
+      tl.fromTo(
+        q(`${$("split")} > div`),
+        { yPercent: (i) => (i % 2 ? -100 : 100) },
+        { yPercent: 0, duration: 0.1, stagger: 0.05, ease: "expo.out" },
+        15.22,
+      );
+      tl.to(
+        q(`${$("split")} > div`),
+        {
+          yPercent: (i) => (i % 2 ? 100 : -100),
+          duration: 0.08,
+          stagger: 0.04,
+          ease: "expo.in",
+        },
+        15.58,
+      );
+      hide($("split"), 15.72, 0.01);
+      hide($("waves"), 15.7);
 
       /* ===== 05 EDGE — マイコン 3 台で組むサーバー。基板を真上から ===== */
       flash(15.75, C.ame);
       under(15.75, C.ink);
       set(15.75, { style: 1 });
-      shot(15.75, 'edge');
+      shot(15.75, "edge");
       cam(15.75, 2.5, { x: 7, y: 11, z: STAGE.pcb + 7, roll: 0.3 });
-      val(15.75, 1.0, { pulse: 2.5 }, 'power2.in');
-      fx(15.8, 'rgb', 1, 0.2);
-      head('edge-h', 15.85, 16.75);
-      show($('mesh'), 16.5, 0.1, { scale: 0.9 });
-      draw(`${$('mesh')} [data-draw]`, 16.55, 0.35, 0.05);
-      pop(`${$('mesh')} [data-pop]`, 16.55, 0.08);
-      show($('edge-box'), 17.05, 0.15, { y: 30 });
-      hide($('mesh'), 18.15);
-      hide($('edge-box'), 18.15);
-      fx(18.2, 'glitch', 1, 0.15);
+      val(15.75, 1.0, { pulse: 2.5 }, "power2.in");
+      fx(15.8, "rgb", 1, 0.2);
+      head("edge-h", 15.85, 16.75);
+      show($("mesh"), 16.5, 0.1, { scale: 0.9 });
+      draw(`${$("mesh")} [data-draw]`, 16.55, 0.35, 0.05);
+      pop(`${$("mesh")} [data-pop]`, 16.55, 0.08);
+      show($("edge-box"), 17.05, 0.15, { y: 30 });
+      hide($("mesh"), 18.15);
+      hide($("edge-box"), 18.15);
+      fx(18.2, "glitch", 1, 0.15);
 
       /* ===== 06 KERNEL — 赤。七芒星の前で膝をつく影。中身を覗く ===== */
       flash(18.35, C.ink);
       under(18.35, C.red); // 間に EDGE（黒地）が入ったので、赤に戻す
       set(18.37, { style: 1 });
-      shot(18.37, 'kernel');
+      shot(18.37, "kernel");
       cam(18.37, 2.6, { y: 2.2, z: -202.5 });
-      show($('star'), 18.4, 0.2, { scale: 0.3, rotate: -60 });
-      tl.fromTo(q(`${$('star')} svg`), { rotate: 0 }, { rotate: -70, duration: 2.6, ease: 'none' }, 18.37);
-      slam('slam-inside', 18.5, 0.06, 19);
-      show($('tux'), 19.02, 0.01);
+      show($("star"), 18.4, 0.2, { scale: 0.3, rotate: -60 });
+      tl.fromTo(
+        q(`${$("star")} svg`),
+        { rotate: 0 },
+        { rotate: -70, duration: 2.6, ease: "none" },
+        18.37,
+      );
+      slam("slam-inside", 18.5, 0.06, 19);
+      show($("tux"), 19.02, 0.01);
       punch(19.02, 42);
       strobe(19.04, 5, 0.04);
-      hide($('tux'), 19.3, 0.02);
-      show($('gantt'), 19.3, 0.12, { x: -40 });
-      tl.fromTo(q('[data-bar]'), { scaleX: 0 }, { scaleX: 1, duration: 0.08, stagger: 0.012, ease: 'power2.out' }, 19.35);
-      show($('syscalls'), 19.5, 0.12, { x: 40 });
-      type(`${$('syscalls')} [data-type]`, 19.55, 0.1, 0.12);
-      show($('kernel-box'), 20, 0.15, { y: 30 });
-      hide($('gantt'), 20.7);
-      hide($('syscalls'), 20.7);
-      hide($('kernel-box'), 20.8);
-      hide($('star'), 20.9);
+      hide($("tux"), 19.3, 0.02);
+      show($("gantt"), 19.3, 0.12, { x: -40 });
+      tl.fromTo(
+        q("[data-bar]"),
+        { scaleX: 0 },
+        { scaleX: 1, duration: 0.08, stagger: 0.012, ease: "power2.out" },
+        19.35,
+      );
+      show($("syscalls"), 19.5, 0.12, { x: 40 });
+      type(`${$("syscalls")} [data-type]`, 19.55, 0.1, 0.12);
+      show($("kernel-box"), 20, 0.15, { y: 30 });
+      hide($("gantt"), 20.7);
+      hide($("syscalls"), 20.7);
+      hide($("kernel-box"), 20.8);
+      hide($("star"), 20.9);
       shutter(20.95);
 
       /* ===== 07 SOURCE — 光の線のトンネル。ソースから一つずつ ===== */
       under(21.02, C.ink);
-      shot(21.05, 'stream');
+      shot(21.05, "stream");
       cam(21.05, 2.2, { z: -298, roll: 0.3 });
-      val(21.05, 0.6, { speed: 1 }, 'power2.in');
-      show($('src-title'), 21.15, 0.05);
-      scramble(`${$('src-title')} [data-scr]`, 21.15, 0.45);
-      hide($('src-title'), 22.1);
-      show($('pkgs'), 21.35, 0.12, { x: 40 });
-      tl.fromTo(q('[data-pkgs]'), { yPercent: 0 }, { yPercent: -50, duration: 1.8, ease: 'none' }, 21.4);
-      tl.fromTo(q('[data-pbar]'), { scaleX: 0 }, { scaleX: 1, duration: 1.8, ease: 'none' }, 21.4);
-      count('[data-pct]', 21.4, 1.8, 0, 100, (v) => `${Math.round(v)}%`);
-      count('[data-counter]', 21.4, 1.8, 0, 94, (v) => String(Math.round(v)).padStart(3, '0'));
-      fx(22.12, 'pixel', 28, 0.3);
-      show($('src-box'), 20, 0.15, { y: 30 });
-      hide($('src-box'), 23.25);
-      hide($('pkgs'), 23.25);
-      val(21, 0.45, { speed: 3 }, 'power3.in'); // スピードランプ
-      cam(21, 0.45, { fov: 85 }, 'power3.in');
-      fx(23.5, 'rgb', 1.5, 0.15);
+      val(21.05, 0.6, { speed: 1 }, "power2.in");
+      show($("src-title"), 21.15, 0.05);
+      scramble(`${$("src-title")} [data-scr]`, 21.15, 0.45);
+      hide($("src-title"), 22.1);
+      show($("pkgs"), 21.35, 0.12, { x: 40 });
+      tl.fromTo(
+        q("[data-pkgs]"),
+        { yPercent: 0 },
+        { yPercent: -50, duration: 1.8, ease: "none" },
+        21.4,
+      );
+      tl.fromTo(
+        q("[data-pbar]"),
+        { scaleX: 0 },
+        { scaleX: 1, duration: 1.8, ease: "none" },
+        21.4,
+      );
+      count("[data-pct]", 21.4, 1.8, 0, 100, (v) => `${Math.round(v)}%`);
+      count("[data-counter]", 21.4, 1.8, 0, 94, (v) =>
+        String(Math.round(v)).padStart(3, "0"),
+      );
+      fx(22.12, "pixel", 28, 0.3);
+      show($("src-box"), 20, 0.15, { y: 30 });
+      hide($("src-box"), 23.25);
+      hide($("pkgs"), 23.25);
+      val(21, 0.45, { speed: 3 }, "power3.in"); // スピードランプ
+      cam(21, 0.45, { fov: 85 }, "power3.in");
+      fx(23.5, "rgb", 1.5, 0.15);
       flash(23.66, C.paper);
 
-      /* ===== 08 LANGUAGE — 言葉ごとに色が変わる ===== */
-      cam(23.7, 0.01, { fov: 55, roll: 0 });
-      val(23.7, 0.5, { speed: 0.3 });
+      /* ===== 08 LANGUAGE — まず「使用言語」と名乗ってから、言葉ごとに色が変わる ===== */
+      under(23.7, C.ink, 0.01);
+      shot(23.7, "void");
+      head("lang-h", 23.72, 24.42);
+      show($("lang-list"), 23.95, 0.02);
+      type(`${$("lang-list")} span`, 23.95, 0.08, 0.1);
+      hide($("lang-list"), 24.4, 0.02);
+      fx(24.42, "glitch", 1, 0.1);
+      cam(24.5, 0.01, { fov: 55, roll: 0 });
+      val(24.5, 0.5, { speed: 0.3 });
       LANGS.forEach((l, i) => {
-        const t0 = 23.7 + i * 0.75;
+        const t0 = 24.5 + i * 0.75;
         under(t0, l.bg, 0.01);
         strobe(t0, 2, 0.02);
         show($(`lang-${l.k}`), t0, 0.01);
-        tl.fromTo(q(`${$(`lang-${l.k}`)} [data-mark]`), { scale: 2.6, rotate: -12 }, { scale: 1, rotate: 0, duration: 0.12, ease: 'expo.out' }, t0);
-        tl.fromTo(q(`${$(`lang-${l.k}`)} [data-ltext] > *`), { autoAlpha: 0, x: 60 }, { autoAlpha: 1, x: 0, duration: 0.1, stagger: 0.04, ease: 'power3.out' }, t0 + 0.08);
+        tl.fromTo(
+          q(`${$(`lang-${l.k}`)} [data-mark]`),
+          { scale: 2.6, rotate: -12 },
+          { scale: 1, rotate: 0, duration: 0.12, ease: "expo.out" },
+          t0,
+        );
+        tl.fromTo(
+          q(`${$(`lang-${l.k}`)} [data-ltext] > *`),
+          { autoAlpha: 0, x: 60 },
+          {
+            autoAlpha: 1,
+            x: 0,
+            duration: 0.1,
+            stagger: 0.04,
+            ease: "power3.out",
+          },
+          t0 + 0.08,
+        );
         type(`${$(`lang-${l.k}`)} [data-type]`, t0 + 0.16, 0.42);
         hide($(`lang-${l.k}`), t0 + 0.72, 0.02);
       });
-      under(25.95, C.ink, 0.01);
-      show($('kaleido'), 25.95, 0.01);
-      tl.fromTo(q(`${$('kaleido')} > *`), { autoAlpha: 0, scale: 0 }, { autoAlpha: 1, scale: 1, duration: 0.05, stagger: { each: 0.02, grid: [3, 3], from: 'center' }, ease: 'back.out(2)' }, 25.95);
-      strobe(26.15, 4, 0.03);
-      hide($('kaleido'), 26.32, 0.02);
-      show($('pix-title'), 26.35, 0.02);
-      scramble(`${$('pix-title')} [data-scr]`, 26.35, 0.3);
-      show($('pipeline'), 26.4, 0.02);
-      pop(`${$('pipeline')} [data-pop]`, 26.4, 0.05);
-      draw(`${$('pipeline')} [data-draw]`, 26.4, 0.4);
-      show($('lang-box'), 26.75, 0.15, { y: 30 });
-      hide($('pix-title'), 27.3);
-      hide($('pipeline'), 27.3);
-      hide($('lang-box'), 27.3);
+      under(26.75, C.ink, 0.01);
+      show($("kaleido"), 26.75, 0.01);
+      tl.fromTo(
+        q(`${$("kaleido")} > *`),
+        { autoAlpha: 0, scale: 0 },
+        {
+          autoAlpha: 1,
+          scale: 1,
+          duration: 0.05,
+          stagger: { each: 0.02, grid: [3, 3], from: "center" },
+          ease: "back.out(2)",
+        },
+        26.75,
+      );
+      strobe(26.95, 4, 0.03);
+      hide($("kaleido"), 27.12, 0.02);
+      show($("pix-title"), 27.15, 0.02);
+      scramble(`${$("pix-title")} [data-scr]`, 27.15, 0.3);
+      show($("pipeline"), 27.2, 0.02);
+      pop(`${$("pipeline")} [data-pop]`, 27.2, 0.05);
+      draw(`${$("pipeline")} [data-draw]`, 27.2, 0.4);
+      show($("lang-box"), 27.55, 0.15, { y: 30 });
+      hide($("pix-title"), 28.1);
+      hide($("pipeline"), 28.1);
+      hide($("lang-box"), 28.1);
 
       /* ===== 09 UNIX — Arch → Chimera → FreeBSD。ひとつのことを、うまく ===== */
-      flash(27.38, C.paper);
-      set(27.4, { style: 1 });
-      shot(27.4, 'void');
-      show($('os-rail'), 27.4, 0.01);
+      flash(28.18, C.paper);
+      set(28.2, { style: 1 });
+      shot(28.2, "void");
+      show($("os-rail"), 28.2, 0.01);
       OSES.forEach((o, i) => {
-        const t0 = 27.4 + i * 0.42, sel = $(`os-${i}`);
+        const t0 = 28.2 + i * 0.42,
+          sel = $(`os-${i}`);
         under(t0, o.bg, 0.01);
-        if (i) fx(t0, 'glitch', 0.8, 0.12);
+        if (i) fx(t0, "glitch", 0.8, 0.12);
         strobe(t0, 2, 0.02);
-        tl.set(q(`${$('os-rail')} li:nth-child(${i + 1})`), { attr: { 'data-on': 1 } }, t0);
+        tl.set(
+          q(`${$("os-rail")} li:nth-child(${i + 1})`),
+          { attr: { "data-on": 1 } },
+          t0,
+        );
         show(sel, t0, 0.01);
-        tl.fromTo(q(`${sel} [data-mark]`), { scale: 2.2, rotate: 8 }, { scale: 1, rotate: 0, duration: 0.1, ease: 'expo.out' }, t0);
-        tl.fromTo(q(`${sel} [data-ltext] > *`), { autoAlpha: 0, x: 60 }, { autoAlpha: 1, x: 0, duration: 0.08, stagger: 0.04, ease: 'power3.out' }, t0 + 0.06);
+        tl.fromTo(
+          q(`${sel} [data-mark]`),
+          { scale: 2.2, rotate: 8 },
+          { scale: 1, rotate: 0, duration: 0.1, ease: "expo.out" },
+          t0,
+        );
+        tl.fromTo(
+          q(`${sel} [data-ltext] > *`),
+          { autoAlpha: 0, x: 60 },
+          {
+            autoAlpha: 1,
+            x: 0,
+            duration: 0.08,
+            stagger: 0.04,
+            ease: "power3.out",
+          },
+          t0 + 0.06,
+        );
         hide(sel, t0 + 0.4, 0.02);
       });
-      hide($('os-rail'), 28.65, 0.02);
-      under(28.68, C.ink, 0.01);
-      head('unix-h', 28.7, 29.55);
-      show($('mcilroy'), 28.95, 0.1);
-      hide($('mcilroy'), 29.52);
-      strobe(29.55, 2, 0.02);
-      under(29.58, C.yellow, 0.01);
-      show($('cmds'), 29.6, 0.02);
-      type(`${$('cmds')} [data-type]`, 29.62, 0.3);
-      pop(`${$('cmds')} [data-pop]`, 29.7, 0.025);
-      show($('unix-box'), 29.8, 0.12, { y: 30 });
-      hide($('cmds'), 30.35);
-      hide($('unix-box'), 30.35);
+      hide($("os-rail"), 29.45, 0.02);
+      under(29.48, C.ink, 0.01);
+      head("unix-h", 29.5, 30.35);
+      show($("mcilroy"), 29.75, 0.1);
+      hide($("mcilroy"), 30.32);
+      strobe(30.35, 2, 0.02);
+      under(30.38, C.yellow, 0.01);
+      show($("cmds"), 30.4, 0.02);
+      type(`${$("cmds")} [data-type]`, 30.42, 0.3);
+      pop(`${$("cmds")} [data-pop]`, 30.5, 0.025);
+      show($("unix-box"), 30.6, 0.12, { y: 30 });
+      hide($("cmds"), 31.15);
+      hide($("unix-box"), 31.15);
 
       /* ===== 10 WEB — 散らばった窓が並び直す。いま見ているこのページも ===== */
-      under(30.42, C.paper, 0.01);
-      shot(30.42, 'windows');
-      punch(30.42, 46);
-      cam(30.42, 2.4, { y: 3.4, z: -438 });
-      val(30.45, 0.9, { tile: 1 }, 'power2.inOut');
-      show($('web-title'), 30.45, 0.02);
-      scramble(`${$('web-title')} [data-scr]`, 30.45, 0.35);
-      pop(`${$('web-title')} i`, 30.52, 0.06);
-      show($('web-code'), 30.95, 0.1, { x: 40 });
-      type(`${$('web-code')} [data-type]`, 31, 0.5);
-      hide($('web-title'), 31.58);
-      hide($('web-code'), 31.58);
-      head('web-h', 31.62, 32.35);
-      show($('web-box'), 31.8, 0.15, { y: 30 });
-      hide($('web-box'), 32.75);
+      under(31.22, C.paper, 0.01);
+      shot(31.22, "windows");
+      punch(31.22, 46);
+      cam(31.22, 2.4, { y: 3.4, z: -438 });
+      val(31.25, 0.9, { tile: 1 }, "power2.inOut");
+      show($("web-title"), 31.25, 0.02);
+      scramble(`${$("web-title")} [data-scr]`, 31.25, 0.35);
+      pop(`${$("web-title")} i`, 31.32, 0.06);
+      show($("web-code"), 31.75, 0.1, { x: 40 });
+      type(`${$("web-code")} [data-type]`, 31, 0.5);
+      hide($("web-title"), 32.38);
+      hide($("web-code"), 32.38);
+      head("web-h", 32.42, 33.15);
+      show($("web-box"), 32.6, 0.15, { y: 30 });
+      hide($("web-box"), 33.55);
       // ホイップパン（素早く横に振ってぼかす）
-      cam(32.8, 0.2, { tx: 14 }, 'power4.in');
-      focus(32.8, 0.2, 10);
-      fx(32.85, 'rgb', 1.5, 0.15);
-      flash(33.02, C.paper);
-      focus(33.04, 0.02, 0);
+      cam(33.6, 0.2, { tx: 14 }, "power4.in");
+      focus(33.6, 0.2, 10);
+      fx(33.65, "rgb", 1.5, 0.15);
+      flash(33.82, C.paper);
+      focus(33.84, 0.02, 0);
 
       /* ===== 11 DESKTOP — CRT が起動する → Seoritsu. と、毎日の机の層 ===== */
-      under(33.05, C.red);
-      set(33.05, { style: 0 });
-      shot(33.05, 'crt');
-      cam(33.05, 1.0, { x: -0.3, y: 2.6, z: -374.2 });
-      val(33.1, 0.85, { boot: 1 });
-      show($('crt-label'), 33.1, 0.02);
-      type(`${$('crt-label')} span`, 33.11, 0.3);
-      hide($('crt-label'), 33.95);
-      fx(33.95, 'glitch', 1.2, 0.12);
-      flash(34.05, C.ame);
-      show($('desk'), 34.07, 0.02);
-      tl.fromTo(q('[data-desk-dots] i'), { scale: 0 }, { scale: 1, duration: 0.15, stagger: 0.008, ease: 'back.out(3)' }, 34.1);
-      show($('desk-title'), 34.1, 0.15, { scale: 1.5 });
-      show($('stack'), 34.5, 0.01);
-      tl.fromTo(q('[data-layer]'), { autoAlpha: 0, yPercent: 80 }, { autoAlpha: 1, yPercent: 0, duration: 0.08, stagger: { each: 0.08, from: 'end' }, ease: 'expo.out' }, 34.5);
-      show($('desk-box'), 35, 0.15, { y: 30 });
-      tl.fromTo(q($('desk')), { clipPath: 'inset(0% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 100%)', duration: 0.12, ease: 'power3.in' }, 35.68);
+      under(33.85, C.red);
+      set(33.85, { style: 0 });
+      shot(33.85, "crt");
+      cam(33.85, 1.0, { x: -0.3, y: 2.6, z: -374.2 });
+      val(33.9, 0.85, { boot: 1 });
+      show($("crt-label"), 33.9, 0.02);
+      type(`${$("crt-label")} span`, 33.91, 0.3);
+      hide($("crt-label"), 34.75);
+      fx(34.75, "glitch", 1.2, 0.12);
+      flash(34.85, C.ame);
+      show($("desk"), 34.87, 0.02);
+      tl.fromTo(
+        q("[data-desk-dots] i"),
+        { scale: 0 },
+        { scale: 1, duration: 0.15, stagger: 0.008, ease: "back.out(3)" },
+        34.9,
+      );
+      show($("desk-title"), 34.9, 0.15, { scale: 1.5 });
+      show($("stack"), 35.3, 0.01);
+      tl.fromTo(
+        q("[data-layer]"),
+        { autoAlpha: 0, yPercent: 80 },
+        {
+          autoAlpha: 1,
+          yPercent: 0,
+          duration: 0.08,
+          stagger: { each: 0.08, from: "end" },
+          ease: "expo.out",
+        },
+        35.3,
+      );
+      show($("desk-box"), 35, 0.15, { y: 30 });
+      tl.fromTo(
+        q($("desk")),
+        { clipPath: "inset(0% 0% 0% 0%)" },
+        { clipPath: "inset(0% 0% 0% 100%)", duration: 0.12, ease: "power3.in" },
+        36.48,
+      );
 
       /* ===== 12 TERMINAL — ターミナルの中で MV を流す（点字で描く） ===== */
-      under(35.8, C.ink, 0.01);
-      set(35.8, { style: 1 });
-      shot(35.8, 'void');
-      head('term-h', 35.85, 36.5);
-      iris(36.45, C.paper);
-      under(36.57, C.paper, 0.01);
-      show($('term'), 36.57, 0.02);
-      type(`${$('term')} [data-type]`, 36.6, 0.35, 0.4);
-      const bra = one('[data-braille]');
+      under(36.6, C.ink, 0.01);
+      set(36.6, { style: 1 });
+      shot(36.6, "void");
+      head("term-h", 36.65, 37.3);
+      iris(37.25, C.paper);
+      under(37.37, C.paper, 0.01);
+      show($("term"), 37.37, 0.02);
+      type(`${$("term")} [data-type]`, 37.4, 0.35, 0.4);
+      const bra = one("[data-braille]");
       const mv = { f: 0 };
-      tl.fromTo(mv, { f: 0 }, { f: 1, duration: 1.6, ease: 'none', onUpdate: () => { if (bra) bra.textContent = braille(mv.f * 9); } }, 36.6);
-      tl.fromTo(q('[data-tprog]'), { scaleX: 0 }, { scaleX: 1, duration: 1.6, ease: 'none' }, 36.6);
-      fx(37.2, 'pixel', 18, 0.25);
-      show($('term-box'), 37.25, 0.15, { y: 30 });
-      hide($('term-box'), 38.2);
-      hide($('term'), 38.25, 0.04);
-      flash(38.32, C.ink);
+      tl.fromTo(
+        mv,
+        { f: 0 },
+        {
+          f: 1,
+          duration: 1.6,
+          ease: "none",
+          onUpdate: () => {
+            if (bra) bra.textContent = braille(mv.f * 9);
+          },
+        },
+        37.4,
+      );
+      tl.fromTo(
+        q("[data-tprog]"),
+        { scaleX: 0 },
+        { scaleX: 1, duration: 1.6, ease: "none" },
+        37.4,
+      );
+      fx(38, "pixel", 18, 0.25);
+      show($("term-box"), 38.05, 0.15, { y: 30 });
+      hide($("term-box"), 39);
+      hide($("term"), 39.05, 0.04);
+      flash(39.12, C.ink);
 
       /* ===== 13 FUTURE — 黒地を、人が歩いて集まってくる。次は英国で ===== */
-      under(38.4, C.ink);
-      set(38.4, { style: 1 });
-      shot(38.4, 'gather');
-      cam(38.4, 3.1, { x: 0, y: 3.2, z: -503 });
-      val(38.45, 2.3, { gather: 1 });
-      slam('slam-next', 38.5, 0.07, 39);
-      head('future-h', 39.05, 39.95);
-      show($('path'), 39.15, 0.02);
-      pop(`${$('path')} [data-pop]`, 37, 0.14);
-      hide($('path'), 39.95);
-      fx(39.98, 'rgb', 1, 0.2);
-      show($('cheri'), 40, 0.1, { x: -40 });
-      pop(`${$('cheri')} [data-pop]`, 40.05, 0.06);
-      show($('kernels'), 38, 0.1, { x: 40 });
-      pop(`${$('kernels')} [data-pop]`, 40.25, 0.06);
-      show($('future-box'), 40.5, 0.15, { y: 30 });
-      hide($('cheri'), 41.5);
-      hide($('kernels'), 41.5);
-      hide($('future-box'), 41.55);
+      under(39.2, C.ink);
+      set(39.2, { style: 1 });
+      shot(39.2, "gather");
+      cam(39.2, 3.1, { x: 0, y: 3.2, z: -503 });
+      val(39.25, 2.3, { gather: 1 });
+      slam("slam-next", 39.3, 0.07, 39);
+      head("future-h", 39.85, 40.75);
+      show($("path"), 39.95, 0.02);
+      pop(`${$("path")} [data-pop]`, 37, 0.14);
+      hide($("path"), 40.75);
+      fx(40.78, "rgb", 1, 0.2);
+      show($("cheri"), 40, 0.1, { x: -40 });
+      pop(`${$("cheri")} [data-pop]`, 40.85, 0.06);
+      show($("kernels"), 38, 0.1, { x: 40 });
+      pop(`${$("kernels")} [data-pop]`, 41.05, 0.06);
+      show($("future-box"), 41.3, 0.15, { y: 30 });
+      hide($("cheri"), 42.3);
+      hide($("kernels"), 42.3);
+      hide($("future-box"), 42.35);
 
       /* ===== RECAP — 全場面を素早く切り返す ===== */
-      show($('recap'), 41.7, 0.01);
+      show($("recap"), 42.5, 0.01);
       RECAP.forEach(([k, bg, style], i) => {
-        const t0 = 41.7 + i * 0.12;
+        const t0 = 42.5 + i * 0.12;
         shot(t0, k);
         under(t0, bg, 0.005);
         set(t0, { style });
-        tl.set(q(`${$('recap')} > *`), { autoAlpha: 0 }, t0);
-        tl.set(q(`${$('recap')} > *:nth-child(${i + 1})`), { autoAlpha: 1 }, t0);
+        tl.set(q(`${$("recap")} > *`), { autoAlpha: 0 }, t0);
+        tl.set(
+          q(`${$("recap")} > *:nth-child(${i + 1})`),
+          { autoAlpha: 1 },
+          t0,
+        );
         punch(t0, SHOT[k].fov);
         if (i % 3 === 2) strobe(t0 + 0.06, 2, 0.02);
       });
-      fx(41.7, 'glitch', 0.6, 1.2);
-      hide($('recap'), 42.9, 0.01);
-      shot(42.9, 'void');
-      under(42.9, C.ink, 0.005);
-      head('final-h', 42.95, 43.55);
+      fx(42.5, "glitch", 0.6, 1.2);
+      hide($("recap"), 43.7, 0.01);
+      shot(43.7, "void");
+      under(43.7, C.ink, 0.005);
+      head("final-h", 43.75, 44.35);
 
       /* ===== CREDITS ===== */
-      show($('credits'), 43.6, 0.05);
-      tl.fromTo(q('[data-roll]'), { yPercent: 25 }, { yPercent: -100, duration: 1.7, ease: 'none' }, 43.62);
+      show($("credits"), 44.4, 0.05);
+      tl.fromTo(
+        q("[data-roll]"),
+        { yPercent: 25 },
+        { yPercent: -100, duration: 1.7, ease: "none" },
+        44.42,
+      );
       tl.set({}, {}, SCENES);
 
       // 黒帯の計器表示（場面名・番地・タイムコード・進み具合）
-      const label = one('[data-chapter]');
-      const addr = one('[data-addr]');
-      const tc = one('[data-tc]');
-      const bar = one('[data-progress]');
-      tl.eventCallback('onUpdate', () => {
+      const label = one("[data-chapter]");
+      const addr = one("[data-addr]");
+      const tc = one("[data-tc]");
+      const bar = one("[data-progress]");
+      tl.eventCallback("onUpdate", () => {
         const time = tl.time();
         const ch = CHAPTERS.filter(([t0]) => t0 <= time + 0.001).pop();
-        if (label && ch && label.textContent !== ch[1]) label.textContent = ch[1];
-        if (addr) addr.textContent = `0x${(0x7f3a0000 + Math.floor(time * 40960)).toString(16).toUpperCase()}`;
+        if (label && ch && label.textContent !== ch[1])
+          label.textContent = ch[1];
+        if (addr)
+          addr.textContent = `0x${(0x7f3a0000 + Math.floor(time * 40960)).toString(16).toUpperCase()}`;
         const sec = time * 10;
-        if (tc) tc.textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}:${String(Math.floor((sec % 1) * 24)).padStart(2, '0')}`;
+        if (tc)
+          tc.textContent = `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(Math.floor(sec % 60)).padStart(2, "0")}:${String(Math.floor((sec % 1) * 24)).padStart(2, "0")}`;
         if (bar) bar.style.transform = `scaleX(${time / SCENES})`;
       });
     }, root);
@@ -629,39 +1328,85 @@ export function Experience() {
     <div ref={root} className={s.root}>
       {/* 下の層: 地の色と図形 */}
       <div className={s.under} data-under aria-hidden="true">
-        <div className={s.hexWrap} data-hex><HexDump /></div>
+        <div className={s.hexWrap} data-hex>
+          <HexDump />
+        </div>
         <div className={s.burst} data-slot="burst">
-          <svg viewBox="0 0 1000 1000"><path d={burst} fill={C.red} /><circle cx="500" cy="500" r="300" fill={C.ame} opacity=".85" /></svg>
+          <svg viewBox="0 0 1000 1000">
+            <path d={burst} fill={C.red} />
+            <circle cx="500" cy="500" r="300" fill={C.ame} opacity=".85" />
+          </svg>
         </div>
         <div className={s.star} data-slot="star">
           <svg viewBox="0 0 1000 1000" fill="none" stroke={C.ink}>
-            <circle cx="500" cy="500" r="455" strokeWidth="3" strokeDasharray="2 12" />
-            <path d={star} strokeWidth="4" /><path d={star2} strokeWidth="2" />
+            <circle
+              cx="500"
+              cy="500"
+              r="455"
+              strokeWidth="3"
+              strokeDasharray="2 12"
+            />
+            <path d={star} strokeWidth="4" />
+            <path d={star2} strokeWidth="2" />
             <circle cx="500" cy="500" r="120" fill={C.ink} opacity=".25" />
           </svg>
         </div>
       </div>
 
       <div className={s.canvas} data-canvas aria-hidden="true">
-        <Suspense fallback={null}><World /></Suspense>
+        <Suspense fallback={null}>
+          <World />
+        </Suspense>
       </div>
 
       <div className={s.overlay}>
         {/* 00 POST */}
         <ol className={s.post} data-post aria-hidden="true">
-          {POST.map((l, i) => <li key={l}>{l}{i === 2 && <b data-mem>0K</b>}</li>)}
+          {POST.map((l, i) => (
+            <li key={l}>
+              {l}
+              {i === 2 && <b data-mem>0K</b>}
+            </li>
+          ))}
         </ol>
         <h1 className={s.logo} data-logo>
-          <span className={s.glitch} data-text="TATSU" data-logo-a>TATSU</span><span className={s.glitch} data-text="YA" data-logo-b>YA</span>
+          <span className={s.glitch} data-text="TATSU" data-logo-a>
+            TATSU
+          </span>
+          <span className={s.glitch} data-text="YA" data-logo-b>
+            YA
+          </span>
           <small>BUILD FROM SCRATCH — 作って、理解する。</small>
         </h1>
-        <p className={s.hint} data-hint>SCROLL ↓</p>
+        <p className={s.hint} data-hint>
+          SCROLL ↓
+        </p>
 
         {/* 01 CORE */}
-        <Head k="core-h" lines={['From metal', 'to the', 'window.']} jp="金属から、窓まで。" />
-        <p className={s.sub} data-slot="core-sub"><span>Every layer, built by hand — then taken apart to see why it works.</span></p>
-        <p className={s.slam} data-slot="slam-build" aria-label="Build">{[...'BUILD'].map((c, i) => <span key={i}>{c}</span>)}</p>
-        <p className={`${s.slam} ${s.slamRed} ${s.slamSmall}`} data-slot="slam-under" aria-label="Understand">{[...'UNDERSTAND'].map((c, i) => <span key={i}>{c}</span>)}</p>
+        <Head
+          k="core-h"
+          lines={["From metal", "to the", "window."]}
+          jp="金属から、窓まで。"
+        />
+        <p className={s.sub} data-slot="core-sub">
+          <span>
+            Every layer, built by hand — then taken apart to see why it works.
+          </span>
+        </p>
+        <p className={s.slam} data-slot="slam-build" aria-label="Build">
+          {[..."BUILD"].map((c, i) => (
+            <span key={i}>{c}</span>
+          ))}
+        </p>
+        <p
+          className={`${s.slam} ${s.slamRed} ${s.slamSmall}`}
+          data-slot="slam-under"
+          aria-label="Understand"
+        >
+          {[..."UNDERSTAND"].map((c, i) => (
+            <span key={i}>{c}</span>
+          ))}
+        </p>
         <div className={s.tickers} data-slot="tickers">
           <Ticker text="Build from scratch" className={s.tickA} />
           <Ticker text="Understand deeper" className={s.tickB} reverse />
@@ -669,20 +1414,37 @@ export function Experience() {
 
         {/* WHOAMI */}
         <div className={s.who} data-slot="who">
-          <Head k="who-h" lines={['Hi,', "I'm Tatsuya."]} right />
+          <Head k="who-h" lines={["Hi,", "I'm Tatsuya."]} right />
           <figure className={s.whoTerm} data-slot="who-term" aria-hidden="true">
-            <div className={s.whoBar}><i /><i /><i /><span>kuraokami — whoami</span></div>
+            <div className={s.whoBar}>
+              <i />
+              <i />
+              <i />
+              <span>kuraokami — whoami</span>
+            </div>
             <code data-type>$ whoami | braille --color</code>
-            <pre data-portrait>{PORTRAIT.map((row, r) => <span key={r}>{runs(row, PORTRAIT_COLOR[r])}{'\n'}</span>)}</pre>
+            <pre data-portrait>
+              {PORTRAIT.map((row, r) => (
+                <span key={r}>
+                  {runs(row, PORTRAIT_COLOR[r])}
+                  {"\n"}
+                </span>
+              ))}
+            </pre>
             <code data-type>tatsuya · student · builds from scratch</code>
           </figure>
           <figure className={s.whoPhoto} data-slot="who-photo">
-            <img src="/me/avatar.png" alt="Tatsuya, a silhouette against the sky at dawn" width={480} height={480} />
+            <img
+              src="/me/avatar.png"
+              alt="Tatsuya, a silhouette against the sky at dawn"
+              width={480}
+              height={480}
+            />
             <figcaption>
-              <code data-type>uni    SAK University · CS</code>
-              <code data-type>shell  chimera · river · fish</code>
-              <code data-type>next   UK · CHERI · Arm</code>
-              <code data-type>reach  → end of page</code>
+              <code data-type>uni SAK University · CS</code>
+              <code data-type>shell chimera · river · fish</code>
+              <code data-type>next UK · CHERI · Arm</code>
+              <code data-type>reach → end of page</code>
             </figcaption>
           </figure>
         </div>
@@ -690,7 +1452,22 @@ export function Experience() {
         {/* INDEX */}
         <div className={s.menu} data-slot="menu" aria-hidden="true">
           <ol className={s.toc}>
-            {['02 CIRCUIT', '03 HARDWARE', '04 RADIO', '05 EDGE', '06 KERNEL', '07 SOURCE', '08 LANGUAGE', '09 UNIX', '10 WEB', '11 DESKTOP', '12 TERMINAL', '13 FUTURE'].map((l) => <li key={l}>{l}</li>)}
+            {[
+              "02 CIRCUIT",
+              "03 HARDWARE",
+              "04 RADIO",
+              "05 EDGE",
+              "06 KERNEL",
+              "07 SOURCE",
+              "08 LANGUAGE",
+              "09 UNIX",
+              "10 WEB",
+              "11 DESKTOP",
+              "12 TERMINAL",
+              "13 FUTURE",
+            ].map((l) => (
+              <li key={l}>{l}</li>
+            ))}
           </ol>
           <Shape k="ring" n="02" label="CIRCUIT" />
           <Shape k="minus" n="04" label="RADIO" />
@@ -699,79 +1476,235 @@ export function Experience() {
         </div>
 
         {/* 02 CIRCUIT */}
-        <Head k="pcb-h" lines={['Every program', 'ends as current', 'on copper.']} jp="プログラムは最後、銅の上の電流になる。" paper />
+        <Head
+          k="pcb-h"
+          lines={["Every program", "ends as current", "on copper."]}
+          jp="プログラムは最後、銅の上の電流になる。"
+          paper
+        />
         <div className={s.pins} data-slot="pins" aria-hidden="true">
-          <span style={{ left: '18%', top: '30%' }}>VCC 3V3</span><span style={{ left: '70%', top: '26%' }}>GND</span>
-          <span style={{ left: '24%', top: '62%' }}>GPIO21 · SDA</span><span style={{ left: '66%', top: '58%' }}>GPIO22 · SCL</span>
+          <span style={{ left: "18%", top: "30%" }}>VCC 3V3</span>
+          <span style={{ left: "70%", top: "26%" }}>GND</span>
+          <span style={{ left: "24%", top: "62%" }}>GPIO21 · SDA</span>
+          <span style={{ left: "66%", top: "58%" }}>GPIO22 · SCL</span>
         </div>
-        <div className={`${s.pTR}`} data-slot="scope"><Scope /></div>
-        <div className={s.circuitWrap} data-slot="circuit"><Circuit /></div>
+        <div className={`${s.pTR}`} data-slot="scope">
+          <Scope />
+        </div>
+        <div className={s.circuitWrap} data-slot="circuit">
+          <Circuit />
+        </div>
         <div className={s.tools} data-slot="tools" aria-label="Toolchain">
-          <span><Logo name="c" label="C" />C</span><span><Logo name="arduino" label="Arduino" />Arduino</span><span><Logo name="espressif" label="Espressif" />ESP-IDF</span>
+          <span>
+            <Logo name="c" label="C" />C
+          </span>
+          <span>
+            <Logo name="arduino" label="Arduino" />
+            Arduino
+          </span>
+          <span>
+            <Logo name="espressif" label="Espressif" />
+            ESP-IDF
+          </span>
         </div>
-        <Box slot="pcb-box" k="02 / EMBEDDED" title="Learned from the pins up." jp="OS の前に、クロックとデータの線がある。" dark>
-          ESP32, Arduino, I²C sensors, nRF24L01, ESP-NOW, LoRa. Before any OS there is a clock line and a data line — and someone has to read them.
-          <Chips ids={['esp32-i2c']} />
+        <Box
+          slot="pcb-box"
+          k="02 / EMBEDDED"
+          title="Learned from the pins up."
+          jp="OS の前に、クロックとデータの線がある。"
+          dark
+        >
+          ESP32, Arduino, I²C sensors, nRF24L01, ESP-NOW, LoRa. Before any OS
+          there is a clock line and a data line — and someone has to read them.
+          <Chips ids={["esp32-i2c"]} />
         </Box>
 
         {/* 03 HARDWARE */}
-        <div className={s.target} data-slot="target" aria-hidden="true"><i /><span>TARGET / CANSAT<br />DESCENT · PARACHUTE</span></div>
-        <Head k="hw-h" lines={['A satellite', 'the size of', 'a soda can.']} jp="空き缶サイズの、衛星。" />
-        <div className={s.pTR} data-slot="telemetry"><Telemetry /></div>
-        <Box slot="hw-box" k="03 / HARDWARE" title="Dropped from the sky. Lands on its own." jp="宇宙甲子園 CanSat 部門 全国準優勝。" right>
-          My first build: a microcontroller, sensors and a battery packed into a can, released from altitude to come down and report back.<br />
+        <div className={s.target} data-slot="target" aria-hidden="true">
+          <i />
+          <span>
+            TARGET / CANSAT
+            <br />
+            DESCENT · PARACHUTE
+          </span>
+        </div>
+        <Head
+          k="hw-h"
+          lines={["A satellite", "the size of", "a soda can."]}
+          jp="空き缶サイズの、衛星。"
+        />
+        <div className={s.pTR} data-slot="telemetry">
+          <Telemetry />
+        </div>
+        <Box
+          slot="hw-box"
+          k="03 / HARDWARE"
+          title="Dropped from the sky. Lands on its own."
+          jp="宇宙甲子園 CanSat 部門 全国準優勝。"
+          right
+        >
+          My first build: a microcontroller, sensors and a battery packed into a
+          can, released from altitude to come down and report back.
+          <br />
           <b>National runner-up — Space Koshien, CanSat division.</b>
-          <Chips ids={['cansat']} />
+          <Chips ids={["cansat"]} />
         </Box>
 
         {/* 04 RADIO */}
-        <div className={s.waves} data-slot="waves" aria-hidden="true"><i /><i /><i /><i /></div>
-        <Head k="radio-h" lines={['Reaching', 'for the air.']} jp="電波に、手を伸ばす。" paper />
-        <div className={s.pTR} data-slot="chirp"><Chirp /></div>
-        <div className={s.pMid} data-slot="packet"><Packet /></div>
+        <div className={s.waves} data-slot="waves" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+          <i />
+        </div>
+        <Head
+          k="radio-h"
+          lines={["Reaching", "for the air."]}
+          jp="電波に、手を伸ばす。"
+          paper
+        />
+        <div className={s.pTR} data-slot="chirp">
+          <Chirp />
+        </div>
+        <div className={s.pMid} data-slot="packet">
+          <Packet />
+        </div>
         <Box slot="radio-box" k="04 / RADIO" title="Small boards, talking.">
           Wiring tiny computers together over radio — and making them think.
-          <Chips ids={['esp32-ai-server', 'lora-rc-car', 'ttgo-rf-toolkit']} />
+          <Chips ids={["esp32-ai-server", "lora-rc-car", "ttgo-rf-toolkit"]} />
         </Box>
         <div className={s.split} data-slot="split" aria-hidden="true">
-          <div><b>LoRa</b><span>920 MHz · long range</span></div>
-          <div><Logo name="espressif" label="" className={s.splitLogo} /><b>WiFi</b><span>2.4 GHz · ESP32</span></div>
-          <div><b>BLE</b><span>scan · advertise</span></div>
+          <div>
+            <b>LoRa</b>
+            <span>920 MHz · long range</span>
+          </div>
+          <div>
+            <Logo name="espressif" label="" className={s.splitLogo} />
+            <b>WiFi</b>
+            <span>2.4 GHz · ESP32</span>
+          </div>
+          <div>
+            <b>BLE</b>
+            <span>scan · advertise</span>
+          </div>
         </div>
 
         {/* 05 EDGE */}
-        <Head k="edge-h" lines={['Three ESP32s,', 'one server.']} jp="3 つの ESP32 で、ひとつのサーバー。" paper />
-        <div className={s.pMesh} data-slot="mesh"><Mesh /></div>
-        <Box slot="edge-box" k="05 / EDGE" title="A server made of microcontrollers." jp="マイコンだけで組む、分散サーバー。" dark>
-          A web tier, a database tier and an access-point tier, each on its own ESP32 and talking over ESP-NOW — research into serving, and eventually thinking, at the edge. In Rust.
-          <Chips ids={['esp32-ai-server']} />
+        <Head
+          k="edge-h"
+          lines={["Three ESP32s,", "one server."]}
+          jp="3 つの ESP32 で、ひとつのサーバー。"
+          paper
+        />
+        <div className={s.pMesh} data-slot="mesh">
+          <Mesh />
+        </div>
+        <Box
+          slot="edge-box"
+          k="05 / EDGE"
+          title="A server made of microcontrollers."
+          jp="マイコンだけで組む、分散サーバー。"
+          dark
+        >
+          A web tier, a database tier and an access-point tier, each on its own
+          ESP32 and talking over ESP-NOW — research into serving, and eventually
+          thinking, at the edge. In Rust.
+          <Chips ids={["esp32-ai-server"]} />
         </Box>
 
         {/* 06 KERNEL */}
-        <p className={`${s.slam} ${s.slamInk}`} data-slot="slam-inside" aria-label="Inside">{[...'INSIDE'].map((c, i) => <span key={i}>{c}</span>)}</p>
-        <div className={s.tux} data-slot="tux"><Logo name="linux" label="Linux" /></div>
-        <div className={s.pTL} data-slot="gantt"><Gantt /></div>
-        <div className={s.pTR} data-slot="syscalls"><Syscalls /></div>
-        <Box slot="kernel-box" k="06 / KERNEL" title="The insides of what runs everything." jp="使う側から、つくる側へ。" dark>
-          Schedulers, memory, interrupts — first on microcontrollers (NuttX, a toy OS in Rust), then inside Linux itself: clang, the BORE scheduler, my own config.
+        <p
+          className={`${s.slam} ${s.slamInk}`}
+          data-slot="slam-inside"
+          aria-label="Inside"
+        >
+          {[..."INSIDE"].map((c, i) => (
+            <span key={i}>{c}</span>
+          ))}
+        </p>
+        <div className={s.tux} data-slot="tux">
+          <Logo name="linux" label="Linux" />
+        </div>
+        <div className={s.pTL} data-slot="gantt">
+          <Gantt />
+        </div>
+        <div className={s.pTR} data-slot="syscalls">
+          <Syscalls />
+        </div>
+        <Box
+          slot="kernel-box"
+          k="06 / KERNEL"
+          title="The insides of what runs everything."
+          jp="使う側から、つくる側へ。"
+          dark
+        >
+          Schedulers, memory, interrupts — first on microcontrollers (NuttX, a
+          toy OS in Rust), then inside Linux itself: clang, the BORE scheduler,
+          my own config.
         </Box>
 
         {/* 07 SOURCE */}
-        <h2 className={`${s.srcTitle} ${s.glitch}`} data-slot="src-title" data-text="LINUX FROM SCRATCH"><span data-scr>LINUX FROM SCRATCH</span></h2>
-        <div className={s.pTR} data-slot="pkgs"><Packages /></div>
-        <Box slot="src-box" k="07 / SOURCE" title="From source, one package at a time." jp="ソースから、一つずつ。" dark>
-          The toolchain, the libraries, the kernel — stacked by hand until it booted.
-          <span className={s.counter}>PKG <b data-counter>000</b> / 094</span>
-          <Chips ids={['lfs']} />
+        <h2
+          className={`${s.srcTitle} ${s.glitch}`}
+          data-slot="src-title"
+          data-text="LINUX FROM SCRATCH"
+        >
+          <span data-scr>LINUX FROM SCRATCH</span>
+        </h2>
+        <div className={s.pTR} data-slot="pkgs">
+          <Packages />
+        </div>
+        <Box
+          slot="src-box"
+          k="07 / SOURCE"
+          title="From source, one package at a time."
+          jp="ソースから、一つずつ。"
+          dark
+        >
+          The toolchain, the libraries, the kernel — stacked by hand until it
+          booted.
+          <span className={s.counter}>
+            PKG <b data-counter>000</b> / 094
+          </span>
+          <Chips ids={["lfs"]} />
         </Box>
 
         {/* 08 LANGUAGE */}
+        <Head
+          k="lang-h"
+          lines={["Languages", "I write in."]}
+          jp="使用言語 — ふだん書いている 3 つ。"
+          paper
+        />
+        <p className={s.langList} data-slot="lang-list" aria-hidden="true">
+          {LANGS.map((l, i) => (
+            <span key={l.k}>{`${String(i + 1).padStart(2, "0")}  ${l.name.toUpperCase()}`}</span>
+          ))}
+        </p>
         {LANGS.map((l) => (
-          <section key={l.k} className={`${s.lang} ${s[`lang_${l.k}`]}`} data-slot={`lang-${l.k}`} aria-label={l.name}>
-            <div className={s.langMark} data-mark><Logo name={l.k} label={`${l.name} logo`} className={s.langLogo} /></div>
+          <section
+            key={l.k}
+            className={`${s.lang} ${s[`lang_${l.k}`]}`}
+            data-slot={`lang-${l.k}`}
+            aria-label={l.name}
+          >
+            <div className={s.langMark} data-mark>
+              <Logo
+                name={l.k}
+                label={`${l.name} logo`}
+                className={s.langLogo}
+              />
+            </div>
             <div className={s.langText} data-ltext>
+              <span className={s.langNo}>
+                LANGUAGE {String(LANGS.indexOf(l) + 1).padStart(2, "0")} / {String(LANGS.length).padStart(2, "0")}
+                <span lang="ja"> — 使用言語</span>
+              </span>
               <h3>{l.name}</h3>
-              <p>{l.tag}<small>{l.jp}</small></p>
+              <p>
+                {l.tag}
+                <small>{l.jp}</small>
+              </p>
               <Code lang={l.k} />
             </div>
           </section>
@@ -779,106 +1712,299 @@ export function Experience() {
         <div className={s.kaleido} data-slot="kaleido" aria-hidden="true">
           {Array.from({ length: 9 }, (_, i) => {
             const l = LANGS[i % 3];
-            return <div key={i} style={{ background: [C.yellow, C.ink, C.ame, C.red, C.paper][i % 5] }}><Logo name={l.k} label="" /></div>;
+            return (
+              <div
+                key={i}
+                style={{
+                  background: [C.yellow, C.ink, C.ame, C.red, C.paper][i % 5],
+                }}
+              >
+                <Logo name={l.k} label="" />
+              </div>
+            );
           })}
         </div>
-        <h2 className={`${s.pixTitle} ${s.glitch}`} data-slot="pix-title" data-text="PIXELS → TEXT"><span data-scr>PIXELS → TEXT</span></h2>
-        <div className={s.pPipe} data-slot="pipeline"><Pipeline /></div>
-        <Box slot="lang-box" k="08 / LANGUAGE" title="Three languages, one renderer." jp="同じ画素を、ターミナルにもブラウザにも。" right dark>
-          Braille in Odin, half-blocks in Zig, glue in Rust — and the same code compiled to WebAssembly so React can draw it in a browser.
-          <Chips ids={['terminal-pixel-animation']} />
+        <h2
+          className={`${s.pixTitle} ${s.glitch}`}
+          data-slot="pix-title"
+          data-text="PIXELS → TEXT"
+        >
+          <span data-scr>PIXELS → TEXT</span>
+        </h2>
+        <div className={s.pPipe} data-slot="pipeline">
+          <Pipeline />
+        </div>
+        <Box
+          slot="lang-box"
+          k="08 / LANGUAGE"
+          title="Three languages, one renderer."
+          jp="同じ画素を、ターミナルにもブラウザにも。"
+          right
+          dark
+        >
+          Braille in Odin, half-blocks in Zig, glue in Rust — and the same code
+          compiled to WebAssembly so React can draw it in a browser.
+          <Chips ids={["terminal-pixel-animation"]} />
         </Box>
 
         {/* 09 UNIX */}
-        <ol className={s.osRail} data-slot="os-rail" aria-hidden="true">{OSES.map((o) => <li key={o.k}>{o.name}</li>)}</ol>
+        <ol className={s.osRail} data-slot="os-rail" aria-hidden="true">
+          {OSES.map((o) => (
+            <li key={o.k}>{o.name}</li>
+          ))}
+        </ol>
         {OSES.map((o, i) => (
-          <section key={o.k} className={`${s.lang} ${s.os} ${i === 2 ? s.osRed : ''}`} data-slot={`os-${i}`} aria-label={o.name}>
-            <div className={s.langMark} data-mark><Logo name={o.k} label={`${o.name} logo`} className={i === 1 ? s.osWide : s.langLogo} /></div>
+          <section
+            key={o.k}
+            className={`${s.lang} ${s.os} ${i === 2 ? s.osRed : ""}`}
+            data-slot={`os-${i}`}
+            aria-label={o.name}
+          >
+            <div className={s.langMark} data-mark>
+              <Logo
+                name={o.k}
+                label={`${o.name} logo`}
+                className={i === 1 ? s.osWide : s.langLogo}
+              />
+            </div>
             <div className={s.langText} data-ltext>
-              <span className={s.osNo}>{String(i + 1).padStart(2, '0')} / 03</span>
+              <span className={s.osNo}>
+                {String(i + 1).padStart(2, "0")} / 03
+              </span>
               <h3>{o.name}</h3>
-              <p>{o.tag}<small>{o.jp}</small></p>
+              <p>
+                {o.tag}
+                <small>{o.jp}</small>
+              </p>
             </div>
           </section>
         ))}
-        <Head k="unix-h" lines={['Do one thing', 'and do it well.']} jp="ひとつのことを、うまくやる。" paper center />
-        <p className={s.mcilroy} data-slot="mcilroy">— Doug McIlroy, the Unix philosophy</p>
-        <div className={s.pTL} data-slot="cmds"><Tools /></div>
-        <Box slot="unix-box" k="09 / UNIX" title="Small tools that talk in text." jp="小さく、組み合わせられて、文字で話す道具を。" right>
-          Arch taught me how a system is assembled. Chimera — musl, dinit, a BSD userland — showed me it could be smaller. FreeBSD showed me a whole system kept in one tree. So I write my desktop as small commands that each do one thing.
-          <Chips ids={['chimera-river', 'music-tui-bsd']} />
+        <Head
+          k="unix-h"
+          lines={["Do one thing", "and do it well."]}
+          jp="ひとつのことを、うまくやる。"
+          paper
+          center
+        />
+        <p className={s.mcilroy} data-slot="mcilroy">
+          — Doug McIlroy, the Unix philosophy
+        </p>
+        <div className={s.pTL} data-slot="cmds">
+          <Tools />
+        </div>
+        <Box
+          slot="unix-box"
+          k="09 / UNIX"
+          title="Small tools that talk in text."
+          jp="小さく、組み合わせられて、文字で話す道具を。"
+          right
+        >
+          Arch taught me how a system is assembled. Chimera — musl, dinit, a BSD
+          userland — showed me it could be smaller. FreeBSD showed me a whole
+          system kept in one tree. So I write my desktop as small commands that
+          each do one thing.
+          <Chips ids={["chimera-river", "music-tui-bsd"]} />
         </Box>
 
         {/* 10 WEB */}
-        <h2 className={`${s.wlTitle} ${s.glitch}`} data-slot="web-title" data-text="THE WEB">
+        <h2
+          className={`${s.wlTitle} ${s.glitch}`}
+          data-slot="web-title"
+          data-text="THE WEB"
+        >
           <span data-scr>THE WEB</span>
-          <span className={s.webLogos}>{[['react', 'React'], ['typescript', 'TypeScript'], ['bun', 'Bun'], ['webassembly', 'WebAssembly'], ['webgpu', 'WebGPU']].map(([k, n]) => <Logo key={k} name={k} label={n} className={s.webLogo} />)}</span>
+          <span className={s.webLogos}>
+            {[
+              ["react", "React"],
+              ["typescript", "TypeScript"],
+              ["bun", "Bun"],
+              ["webassembly", "WebAssembly"],
+              ["webgpu", "WebGPU"],
+            ].map(([k, n]) => (
+              <Logo key={k} name={k} label={n} className={s.webLogo} />
+            ))}
+          </span>
         </h2>
-        <pre className={`${s.pTR} ${s.webCode}`} data-slot="web-code" aria-hidden="true"><code data-type>{`// bun create vite · React + TypeScript
+        <pre
+          className={`${s.pTR} ${s.webCode}`}
+          data-slot="web-code"
+          aria-hidden="true"
+        >
+          <code data-type>{`// bun create vite · React + TypeScript
 export function Scene() {
   const wasm = useWasm('/physics.wasm');
   useFrame(() => wasm.step(S.time));
   return <Canvas>{/* … */}</Canvas>;
-}`}</code></pre>
-        <Head k="web-h" lines={['You are', 'looking at it.']} jp="いま見ているこのページも、そう。" />
-        <Box slot="web-box" k="10 / WEB" title="Low-level by heart, web by trade." jp="低いところが本業。でもウェブも書く。" right>
-          React, TypeScript and Bun on the front; Rust and AssemblyScript compiled to WebAssembly where speed matters; WebGPU and three.js for 3D. This page is React + TypeScript, built with Bun.
-          <Chips ids={['jockey-road', '47kokushi-wasm', 'kasumi']} />
+}`}</code>
+        </pre>
+        <Head
+          k="web-h"
+          lines={["You are", "looking at it."]}
+          jp="いま見ているこのページも、そう。"
+        />
+        <Box
+          slot="web-box"
+          k="10 / WEB"
+          title="Low-level by heart, web by trade."
+          jp="低いところが本業。でもウェブも書く。"
+          right
+        >
+          React, TypeScript and Bun on the front; Rust and AssemblyScript
+          compiled to WebAssembly where speed matters; WebGPU and three.js for
+          3D. This page is React + TypeScript, built with Bun.
+          <Chips ids={["jockey-road", "47kokushi-wasm", "kasumi"]} />
         </Box>
 
         {/* 11 DESKTOP */}
-        <p className={s.crtLabel} data-slot="crt-label"><span>BOOTING chimera …</span></p>
+        <p className={s.crtLabel} data-slot="crt-label">
+          <span>BOOTING chimera …</span>
+        </p>
         <section className={s.desk} data-slot="desk" aria-label="Desktop">
           <div className={s.deskDots} data-desk-dots aria-hidden="true">
-            {dots.map((d, i) => <i key={i} style={{ left: `${d.x}%`, top: `${d.y}%`, width: `${d.s}vmin`, height: `${d.s}vmin`, background: d.c }} />)}
+            {dots.map((d, i) => (
+              <i
+                key={i}
+                style={{
+                  left: `${d.x}%`,
+                  top: `${d.y}%`,
+                  width: `${d.s}vmin`,
+                  height: `${d.s}vmin`,
+                  background: d.c,
+                }}
+              />
+            ))}
           </div>
-          <h2 className={s.deskTitle} data-slot="desk-title"><small>11 / DESKTOP — 毎日さわる窓を、自分で。</small>Seoritsu.</h2>
-          <div className={s.stackWrap} data-slot="stack"><Stack /></div>
-          <Box slot="desk-box" k="11 / DESKTOP" title="The windows I touch every day.">
-            A glass desktop shell on River and a GPU terminal, both written from scratch.
-            <Chips ids={['seoritsu', 'kuraokami', 'wonderland']} />
+          <h2 className={s.deskTitle} data-slot="desk-title">
+            <small>11 / DESKTOP — 毎日さわる窓を、自分で。</small>Seoritsu.
+          </h2>
+          <div className={s.stackWrap} data-slot="stack">
+            <Stack />
+          </div>
+          <Box
+            slot="desk-box"
+            k="11 / DESKTOP"
+            title="The windows I touch every day."
+          >
+            A glass desktop shell on River and a GPU terminal, both written from
+            scratch.
+            <Chips ids={["seoritsu", "kuraokami", "wonderland"]} />
           </Box>
         </section>
 
         {/* 12 TERMINAL */}
-        <Head k="term-h" lines={['MV,', 'in a terminal.']} jp="ターミナルで、MV を流す。" paper />
-        <div className={s.pTerm} data-slot="term"><Term /></div>
-        <Box slot="term-box" k="12 / TERMINAL" title="Every frame, as text." jp="一コマずつ、文字で描く。" right dark>
-          A music player that plays the video too — as Braille dots and half-blocks, in 24-bit color — inside a GPU terminal I wrote in Odin that idles at 0% CPU.
-          <Chips ids={['music-tui-bsd', 'kuraokami']} />
+        <Head
+          k="term-h"
+          lines={["MV,", "in a terminal."]}
+          jp="ターミナルで、MV を流す。"
+          paper
+        />
+        <div className={s.pTerm} data-slot="term">
+          <Term />
+        </div>
+        <Box
+          slot="term-box"
+          k="12 / TERMINAL"
+          title="Every frame, as text."
+          jp="一コマずつ、文字で描く。"
+          right
+          dark
+        >
+          A music player that plays the video too — as Braille dots and
+          half-blocks, in 24-bit color — inside a GPU terminal I wrote in Odin
+          that idles at 0% CPU.
+          <Chips ids={["music-tui-bsd", "kuraokami"]} />
         </Box>
 
         {/* 13 FUTURE */}
-        <p className={`${s.slam} ${s.slamPaper}`} data-slot="slam-next" aria-label="Next">{[...'NEXT.'].map((c, i) => <span key={i}>{c}</span>)}</p>
-        <Head k="future-h" lines={['Next:', 'the United', 'Kingdom.']} jp="次は、英国で。" paper />
-        <div className={s.pathWrap} data-slot="path"><Path /></div>
-        <div className={s.pTL} data-slot="cheri"><Cheri /></div>
-        <div className={s.pTR} data-slot="kernels"><Kernels /></div>
-        <Box slot="future-box" k="13 / FUTURE" title="Memory safety, down in the hardware." jp="ハードウェアの深さで、メモリ安全を。" dark>
-          From Hosei Daini High School — a partner school of the University of Essex — to SAK University, and next to research in the UK: CHERI C, where pointers carry their own bounds; Arm; and microkernels that keep the trusted core small. The same question as always: what is really happening underneath?
+        <p
+          className={`${s.slam} ${s.slamPaper}`}
+          data-slot="slam-next"
+          aria-label="Next"
+        >
+          {[..."NEXT."].map((c, i) => (
+            <span key={i}>{c}</span>
+          ))}
+        </p>
+        <Head
+          k="future-h"
+          lines={["Next:", "the United", "Kingdom."]}
+          jp="次は、英国で。"
+          paper
+        />
+        <div className={s.pathWrap} data-slot="path">
+          <Path />
+        </div>
+        <div className={s.pTL} data-slot="cheri">
+          <Cheri />
+        </div>
+        <div className={s.pTR} data-slot="kernels">
+          <Kernels />
+        </div>
+        <Box
+          slot="future-box"
+          k="13 / FUTURE"
+          title="Memory safety, down in the hardware."
+          jp="ハードウェアの深さで、メモリ安全を。"
+          dark
+        >
+          From Hosei Daini High School — a partner school of the University of
+          Essex — to SAK University, and next to research in the UK: CHERI C,
+          where pointers carry their own bounds; Arm; and microkernels that keep
+          the trusted core small. The same question as always: what is really
+          happening underneath?
         </Box>
 
         {/* RECAP */}
         <div className={s.recap} data-slot="recap" aria-hidden="true">
-          {RECAP.map(([, , , n], i) => <p key={n}><b>{String(i + 1).padStart(2, '0')}</b>{n}</p>)}
+          {RECAP.map(([, , , n], i) => (
+            <p key={n}>
+              <b>{String(i + 1).padStart(2, "0")}</b>
+              {n}
+            </p>
+          ))}
         </div>
-        <Head k="final-h" lines={['Build from scratch.', 'Understand deeper.']} jp="作って、理解する。" paper center />
+        <Head
+          k="final-h"
+          lines={["Build from scratch.", "Understand deeper."]}
+          jp="作って、理解する。"
+          paper
+          center
+        />
 
         {/* CREDITS */}
         <section className={s.credits} data-slot="credits" aria-label="Credits">
           <div className={s.roll} data-roll>
             <p className={s.rollHead}>TATSUYA — BUILD FROM SCRATCH</p>
-            {projects.map((p) => <p key={p.id}><span>{p.tags.slice(0, 2).join(' / ')}</span>{p.title}</p>)}
-            <p><span>models</span>Blender (cloth simulation)</p>
-            <p><span>engine</span>three.js / GSAP / Lenis</p>
-            <div className={s.builtWith}>{BUILT_WITH.map(([k, n]) => <Logo key={k} name={k} label={n} />)}</div>
-            <p><span>logos are trademarks of their respective owners</span></p>
+            {projects.map((p) => (
+              <p key={p.id}>
+                <span>{p.tags.slice(0, 2).join(" / ")}</span>
+                {p.title}
+              </p>
+            ))}
+            <p>
+              <span>models</span>Blender (cloth simulation)
+            </p>
+            <p>
+              <span>engine</span>three.js / GSAP / Lenis
+            </p>
+            <div className={s.builtWith}>
+              {BUILT_WITH.map(([k, n]) => (
+                <Logo key={k} name={k} label={n} />
+              ))}
+            </div>
+            <p>
+              <span>logos are trademarks of their respective owners</span>
+            </p>
             <p className={s.rollHead}>THANK YOU FOR WATCHING ↓</p>
           </div>
         </section>
 
         {/* 転換用の層 */}
-        <div className={s.wipe} data-wipe aria-hidden="true">{Array.from({ length: 6 }, (_, i) => <i key={i} />)}</div>
+        <div className={s.wipe} data-wipe aria-hidden="true">
+          {Array.from({ length: 6 }, (_, i) => (
+            <i key={i} />
+          ))}
+        </div>
         <div className={s.iris} data-iris aria-hidden="true" />
         <div className={s.shutTop} data-shut aria-hidden="true" />
         <div className={s.shutBottom} data-shut aria-hidden="true" />
@@ -891,37 +2017,86 @@ export function Scene() {
         <span className={s.mark}>TATSUYA.SYS</span>
         <span data-chapter>00 POST</span>
         <span className={s.barR}>
-          <button type="button" aria-pressed={auto} onClick={() => setAuto((v) => !v)} onKeyDown={(e) => e.stopPropagation()}>
-            {auto ? 'AUTO ■' : 'AUTO ▶'}
+          <button
+            type="button"
+            aria-pressed={auto}
+            onClick={() => setAuto((v) => !v)}
+            onKeyDown={(e) => e.stopPropagation()}
+          >
+            {auto ? "AUTO ■" : "AUTO ▶"}
           </button>
-          <a href={GITHUB_PROFILE} target="_blank" rel="noopener noreferrer">GITHUB ↗</a>
+          <a href={GITHUB_PROFILE} target="_blank" rel="noopener noreferrer">
+            GITHUB ↗
+          </a>
         </span>
       </header>
       <div className={`${s.bar} ${s.bottom}`} aria-hidden="true">
         <span data-tc>00:00:00</span>
-        <span className={s.progress}><i data-progress /></span>
-        <span className={s.addr} data-addr>0x7F3A0000</span>
+        <span className={s.progress}>
+          <i data-progress />
+        </span>
+        <span className={s.addr} data-addr>
+          0x7F3A0000
+        </span>
         <span>REC ●</span>
       </div>
+      <p className={s.nudge} data-on={nudge ? 1 : 0} aria-hidden={!nudge}>
+        <span>SCROLL</span>
+        <i aria-hidden="true">↓</i>
+        <span lang="ja">下へスクロールして進む</span>
+      </p>
 
-      <div ref={track} style={{ height: `${SCENES * VH_PER_UNIT}vh` }} aria-hidden="true" />
+      <div
+        ref={track}
+        style={{ height: `${SCENES * VH_PER_UNIT}vh` }}
+        aria-hidden="true"
+      />
 
       {/* 作品一覧は固定画面の外。普通のページとして最後まで読める */}
       <section className={s.works} aria-label="Projects">
-        <h2 className={s.worksHead}><span>Build from scratch.</span><span>Understand deeper.</span></h2>
+        <h2 className={s.worksHead}>
+          <span>Build from scratch.</span>
+          <span>Understand deeper.</span>
+        </h2>
         <div className={s.worksGrid}>
-          {projects.map((p) => <ProjectCard key={p.id} project={p} />)}
-          <a className={s.github} href={GITHUB_PROFILE} target="_blank" rel="noopener noreferrer">EVERYTHING ON GITHUB →</a>
+          {projects.map((p) => (
+            <ProjectCard key={p.id} project={p} />
+          ))}
+          <a
+            className={s.github}
+            href={GITHUB_PROFILE}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            EVERYTHING ON GITHUB →
+          </a>
         </div>
       </section>
       <section className={s.contact} aria-label="Contact">
-        <img className={s.contactImg} src="/me/avatar.png" alt="" width={480} height={480} />
+        <img
+          className={s.contactImg}
+          src="/me/avatar.png"
+          alt=""
+          width={480}
+          height={480}
+        />
         <div>
-          <h2 className={s.contactHead}>Say hi.<small lang="ja">気軽に、どこからでも。</small></h2>
+          <h2 className={s.contactHead}>
+            Say hi.<small lang="ja">気軽に、どこからでも。</small>
+          </h2>
           <p className={s.contactCmd}>$ cat ~/.contact</p>
           <ul className={s.contactList}>
             {CONTACTS.filter((c) => c.url).map((c) => (
-              <li key={c.label}><span>{c.label}</span><a href={c.url!} target={c.url!.startsWith('mailto:') ? undefined : '_blank'} rel="noopener noreferrer">{c.handle} ↗</a></li>
+              <li key={c.label}>
+                <span>{c.label}</span>
+                <a
+                  href={c.url!}
+                  target={c.url!.startsWith("mailto:") ? undefined : "_blank"}
+                  rel="noopener noreferrer"
+                >
+                  {c.handle} ↗
+                </a>
+              </li>
             ))}
           </ul>
         </div>
@@ -931,56 +2106,183 @@ export function Scene() {
 }
 
 /** 同じ色が続く文字をまとめて 1 つの span にする（1 文字ずつ span だと 3500 個になる） */
-const TONE = ['var(--ame)', 'var(--yellow)', 'var(--red)', 'var(--paper)'];
+const TONE = ["var(--ame)", "var(--yellow)", "var(--red)", "var(--paper)"];
 function runs(row: string, color: string) {
   const out: JSX.Element[] = [];
   const chars = [...row];
-  for (let i = 0; i < chars.length; ) {
+  for (let i = 0; i < chars.length;) {
     let j = i;
     while (j < chars.length && color[j] === color[i]) j++;
-    out.push(<span key={i} style={{ color: TONE[+color[i]] }}>{chars.slice(i, j).join('')}</span>);
+    out.push(
+      <span key={i} style={{ color: TONE[+color[i]] }}>
+        {chars.slice(i, j).join("")}
+      </span>,
+    );
     i = j;
   }
   return out;
 }
 
 /** 行ごとにマスクで出る見出し */
-function Head({ k, lines, jp, paper, right, center }: { k: string; lines: string[]; jp?: string; paper?: boolean; right?: boolean; center?: boolean }) {
+function Head({
+  k,
+  lines,
+  jp,
+  paper,
+  right,
+  center,
+}: {
+  k: string;
+  lines: string[];
+  jp?: string;
+  paper?: boolean;
+  right?: boolean;
+  center?: boolean;
+}) {
   return (
-    <h2 className={`${s.head} ${paper ? s.headPaper : ''} ${right ? s.headR : ''} ${center ? s.headC : ''}`} data-slot={k}>
-      {lines.map((l) => <span key={l}><i>{l}</i></span>)}
-      {jp && <span className={s.jpLine} lang="ja"><i>{jp}</i></span>}
+    <h2
+      className={`${s.head} ${paper ? s.headPaper : ""} ${right ? s.headR : ""} ${center ? s.headC : ""}`}
+      data-slot={k}
+    >
+      {lines.map((l) => (
+        <span key={l}>
+          <i>{l}</i>
+        </span>
+      ))}
+      {jp && (
+        <span className={s.jpLine} lang="ja">
+          <i>{jp}</i>
+        </span>
+      )}
     </h2>
   );
 }
 
-function Shape({ k, n, label }: { k: 'ring' | 'minus' | 'plus' | 'diamond'; n: string; label: string }) {
+function Shape({
+  k,
+  n,
+  label,
+}: {
+  k: "ring" | "minus" | "plus" | "diamond";
+  n: string;
+  label: string;
+}) {
   return (
     <div className={s.shape} data-shape={k}>
       <svg viewBox="0 0 200 200">
-        {k === 'ring' && <><circle cx="100" cy="100" r="62" fill="none" stroke={C.red} strokeWidth="14" />{[0, 90, 180, 270].map((a) => <circle key={a} cx={100 + Math.cos((a * Math.PI) / 180) * 62} cy={100 + Math.sin((a * Math.PI) / 180) * 62} r="13" fill={C.yellow} stroke={C.paper} strokeWidth="4" />)}</>}
-        {k === 'minus' && <><circle cx="100" cy="100" r="86" fill={C.paper} /><rect x="64" y="94" width="72" height="12" fill={C.red} /><circle cx="100" cy="34" r="9" fill={C.ame} /></>}
-        {k === 'plus' && <><rect x="92" y="30" width="16" height="140" rx="8" fill={C.paper} /><rect x="30" y="92" width="140" height="16" rx="8" fill={C.paper} />{[[55, 55], [145, 55], [55, 145], [145, 145]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="9" fill={C.red} />)}</>}
-        {k === 'diamond' && <><rect x="55" y="55" width="90" height="90" transform="rotate(45 100 100)" fill={C.yellow} /><rect x="78" y="78" width="44" height="44" transform="rotate(45 100 100)" fill={C.ame} /></>}
+        {k === "ring" && (
+          <>
+            <circle
+              cx="100"
+              cy="100"
+              r="62"
+              fill="none"
+              stroke={C.red}
+              strokeWidth="14"
+            />
+            {[0, 90, 180, 270].map((a) => (
+              <circle
+                key={a}
+                cx={100 + Math.cos((a * Math.PI) / 180) * 62}
+                cy={100 + Math.sin((a * Math.PI) / 180) * 62}
+                r="13"
+                fill={C.yellow}
+                stroke={C.paper}
+                strokeWidth="4"
+              />
+            ))}
+          </>
+        )}
+        {k === "minus" && (
+          <>
+            <circle cx="100" cy="100" r="86" fill={C.paper} />
+            <rect x="64" y="94" width="72" height="12" fill={C.red} />
+            <circle cx="100" cy="34" r="9" fill={C.ame} />
+          </>
+        )}
+        {k === "plus" && (
+          <>
+            <rect x="92" y="30" width="16" height="140" rx="8" fill={C.paper} />
+            <rect x="30" y="92" width="140" height="16" rx="8" fill={C.paper} />
+            {[
+              [55, 55],
+              [145, 55],
+              [55, 145],
+              [145, 145],
+            ].map(([x, y]) => (
+              <circle key={`${x}${y}`} cx={x} cy={y} r="9" fill={C.red} />
+            ))}
+          </>
+        )}
+        {k === "diamond" && (
+          <>
+            <rect
+              x="55"
+              y="55"
+              width="90"
+              height="90"
+              transform="rotate(45 100 100)"
+              fill={C.yellow}
+            />
+            <rect
+              x="78"
+              y="78"
+              width="44"
+              height="44"
+              transform="rotate(45 100 100)"
+              fill={C.ame}
+            />
+          </>
+        )}
       </svg>
-      <p><b>{n}</b>{label}</p>
+      <p>
+        <b>{n}</b>
+        {label}
+      </p>
     </div>
   );
 }
 
 /** 注釈ボックス。中身が多くても画面からはみ出さない（中でスクロール） */
-function Box({ slot, k, title, jp, children, right, dark }: { slot: string; k: string; title: string; jp?: string; children: React.ReactNode; right?: boolean; dark?: boolean }) {
+function Box({
+  slot,
+  k,
+  title,
+  jp,
+  children,
+  right,
+  dark,
+}: {
+  slot: string;
+  k: string;
+  title: string;
+  jp?: string;
+  children: React.ReactNode;
+  right?: boolean;
+  dark?: boolean;
+}) {
   return (
-    <aside className={`${s.box} ${right ? s.right : ''} ${dark ? s.dark : ''}`} data-slot={slot}>
+    <aside
+      className={`${s.box} ${right ? s.right : ""} ${dark ? s.dark : ""}`}
+      data-slot={slot}
+    >
       <span className={s.boxNo}>{k}</span>
       <h2 className={s.boxTitle}>{title}</h2>
-      {jp && <p className={s.boxJp} lang="ja">{jp}</p>}
+      {jp && (
+        <p className={s.boxJp} lang="ja">
+          {jp}
+        </p>
+      )}
       <div className={s.boxBody}>{children}</div>
     </aside>
   );
 }
 
-const STATUS: Record<Project['status'], string> = { released: 'RELEASED', wip: 'IN PROGRESS', planned: 'PLANNED' };
+const STATUS: Record<Project["status"], string> = {
+  released: "RELEASED",
+  wip: "IN PROGRESS",
+  planned: "PLANNED",
+};
 
 /** 場面の中で見せる小さな作品タグ。詳しいカードは最後の一覧に出す */
 function Chips({ ids }: { ids: string[] }) {
@@ -994,9 +2296,18 @@ function Chips({ ids }: { ids: string[] }) {
             <span className={s.chipStatus}>{STATUS[p.status]}</span>
             <b>{p.title}</b>
             <em>{p.summary}</em>
-            {p.repo
-              ? <a href={p.repo} target="_blank" rel="noopener noreferrer" aria-label={`${p.title} on GitHub (new tab)`}>GITHUB ↗</a>
-              : <span className={s.chipOff}>COMING SOON</span>}
+            {p.repo ? (
+              <a
+                href={p.repo}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${p.title} on GitHub (new tab)`}
+              >
+                GITHUB ↗
+              </a>
+            ) : (
+              <span className={s.chipOff}>COMING SOON</span>
+            )}
           </li>
         );
       })}

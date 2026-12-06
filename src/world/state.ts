@@ -23,11 +23,11 @@ export const S = {
 };
 
 export const COLORS = {
-  ink: '#0b0b0d',
-  paper: '#f3efe6',
-  red: '#d4121e',
-  yellow: '#e0a526',
-  ame: '#3aa7e8',
+  ink: "#0b0b0d",
+  paper: "#f3efe6",
+  red: "#d4121e",
+  yellow: "#e0a526",
+  ame: "#3aa7e8",
 } as const;
 
 /** 3D の各舞台の位置（z 方向に 70 ずつ離し、霧で隣の舞台を隠す） */
@@ -45,15 +45,15 @@ export const STAGE = {
 
 /** CRT の画面に出す起動ログ（Chimera Linux → River → SeoritsuOS） */
 export const BOOT = [
-  '[    0.000000] Linux version 6.x (clang) #1 SMP PREEMPT_DYNAMIC',
-  '[    0.412071] sched: BORE scheduler enabled',
-  '[    1.096233] Run /usr/bin/init as init process',
+  "[    0.000000] Linux version 6.x (clang) #1 SMP PREEMPT_DYNAMIC",
+  "[    0.412071] sched: BORE scheduler enabled",
+  "[    1.096233] Run /usr/bin/init as init process",
   '[  OK  ] dinit: started service "boot"',
-  '[  OK  ] Mounted /  (musl, Chimera Linux)',
-  '[  OK  ] Started seatd, dbus, pipewire',
-  '',
-  'chimera login: tatsuya',
-  '$ river & seoritsu',
-  '$ kuraokami',
-  '$ _',
+  "[  OK  ] Mounted /  (musl, Chimera Linux)",
+  "[  OK  ] Started seatd, dbus, pipewire",
+  "",
+  "chimera login: tatsuya",
+  "$ river & seoritsu",
+  "$ kuraokami",
+  "$ _",
 ];
