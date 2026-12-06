@@ -43,7 +43,7 @@ import s from "./Experience.module.css";
 
 const World = lazy(() => import("./world/World"));
 
-const SCENES = 46.2; // タイムラインの長さ（単位）
+const SCENES = 47.2; // タイムラインの長さ（単位）
 const VH_PER_UNIT = 170;
 /** 自動スクロールの速さ: 1 単位を何秒で見せるか。総集編の切り返し（0.12 単位）が約 0.5 秒になり、全体で約 3 分 */
 const SEC_PER_UNIT = 4.2;
@@ -177,26 +177,32 @@ const SHOT: Record<string, Shot> = {
   },
 };
 
+/** INDEX の目次（図形も同じ数だけ出る） */
+const TOC: [string, string][] = [
+  ["02", "CIRCUIT"], ["03", "HARDWARE"], ["04", "RADIO"], ["05", "EDGE"], ["06", "KERNEL"], ["07", "SOURCE"],
+  ["08", "LANGUAGE"], ["09", "UNIX"], ["10", "WEB"], ["11", "DESKTOP"], ["12", "TERMINAL"], ["13", "FUTURE"],
+];
+
 /** 上の黒帯に出す場面名（タイムラインの時刻 → 名前） */
 const CHAPTERS: [number, string][] = [
   [0, "00 POST"],
   [1.45, "01 CORE"],
   [4.4, "— WHOAMI"],
   [6.6, "— INDEX"],
-  [7.7, "02 CIRCUIT"],
-  [10.32, "03 HARDWARE"],
-  [13.15, "04 RADIO"],
-  [15.75, "05 EDGE"],
-  [18.35, "06 KERNEL"],
-  [21.1, "07 SOURCE"],
-  [23.7, "08 LANGUAGE"],
-  [28.2, "09 UNIX"],
-  [31.22, "10 WEB"],
-  [33.85, "11 DESKTOP"],
-  [36.6, "12 TERMINAL"],
-  [39.2, "13 FUTURE"],
-  [42.5, "— RECAP"],
-  [44.4, "— CREDITS"],
+  [8.7, "02 CIRCUIT"],
+  [11.32, "03 HARDWARE"],
+  [14.15, "04 RADIO"],
+  [16.75, "05 EDGE"],
+  [19.35, "06 KERNEL"],
+  [22.1, "07 SOURCE"],
+  [24.7, "08 LANGUAGE"],
+  [29.2, "09 UNIX"],
+  [32.22, "10 WEB"],
+  [34.85, "11 DESKTOP"],
+  [37.6, "12 TERMINAL"],
+  [40.2, "13 FUTURE"],
+  [43.5, "— RECAP"],
+  [45.4, "— CREDITS"],
 ];
 
 const POST = [
@@ -706,6 +712,7 @@ export function Experience() {
       // 初期状態
       gsap.set(q("[data-wipe] i"), { xPercent: -130 });
       gsap.set(q(`${$("os-rail")} li`), { attr: { "data-on": 0 } });
+      gsap.set(q(`${$("menu")} li`), { attr: { "data-on": 0 } });
       Object.assign(S.cam, {
         x: 0,
         y: 3,
@@ -830,34 +837,28 @@ export function Experience() {
 
       /* ===== INDEX — 水色の地に、図形と目次 ===== */
       show($("menu"), 6.6, 0.02);
-      (["ring", "minus", "plus", "diamond"] as const).forEach((k, i) => {
+      // 目次の項目ごとに図形を 1 つ。出ている章の行を目次で反転させる
+      TOC.forEach((_, i) => {
+        const t0 = 6.7 + i * 0.15;
         tl.fromTo(
-          q(`[data-shape="${k}"]`),
+          q(`[data-shape="${i}"]`),
           { autoAlpha: 0, scale: 0.2, rotate: -90 },
-          {
-            autoAlpha: 1,
-            scale: 1,
-            rotate: 0,
-            duration: 0.1,
-            ease: "back.out(2)",
-          },
-          6.65 + i * 0.22,
+          { autoAlpha: 1, scale: 1, rotate: 0, duration: 0.08, ease: "back.out(2)" },
+          t0,
         );
-        if (i < 3)
-          tl.to(
-            q(`[data-shape="${k}"]`),
-            { autoAlpha: 0, scale: 1.6, duration: 0.05 },
-            6.65 + i * 0.22 + 0.18,
-          );
+        tl.set(q(`${$("menu")} li`), { attr: { "data-on": 0 } }, t0);
+        tl.set(q(`${$("menu")} li`)[i], { attr: { "data-on": 1 } }, t0);
+        if (i < TOC.length - 1)
+          tl.to(q(`[data-shape="${i}"]`), { autoAlpha: 0, scale: 1.6, duration: 0.03 }, t0 + 0.12);
       });
       type(`${$("menu")} li`, 6.65, 0.06, 0.07);
-      iris(7.58, C.ink);
-      hide($("menu"), 7.68, 0.01);
-      under(7.68, C.ink);
+      iris(8.58, C.ink);
+      hide($("menu"), 8.68, 0.01);
+      under(8.68, C.ink);
 
       /* ===== 02 CIRCUIT — 基板の上を低く飛ぶ。配線が伸び、信号が走る ===== */
-      shot(7.7, "pcb");
-      cam(7.7, 1.4, {
+      shot(8.7, "pcb");
+      cam(8.7, 1.4, {
         x: 2.5,
         y: 2.2,
         z: STAGE.pcb + 5,
@@ -865,80 +866,80 @@ export function Experience() {
         ty: 0,
         tz: STAGE.pcb,
       });
-      val(7.75, 1.2, { wire: 1 }, "power1.inOut");
-      val(8.4, 1.0, { pulse: 1 });
-      head("pcb-h", 7.82, 8.85);
-      pop(`${$("pins")} > *`, 8.2, 0.06);
-      show($("pins"), 8.2, 0.01);
-      hide($("pins"), 9.1);
-      show($("scope"), 8.45, 0.12, { x: 40 });
-      draw(`${$("scope")} [data-draw]`, 8.5, 0.6);
-      show($("pcb-box"), 8.9, 0.15, { y: 30 });
-      fx(9.1, "rgb", 1, 0.25);
+      val(8.75, 1.2, { wire: 1 }, "power1.inOut");
+      val(9.4, 1.0, { pulse: 1 });
+      head("pcb-h", 8.82, 9.85);
+      pop(`${$("pins")} > *`, 9.2, 0.06);
+      show($("pins"), 9.2, 0.01);
+      hide($("pins"), 10.1);
+      show($("scope"), 9.45, 0.12, { x: 40 });
+      draw(`${$("scope")} [data-draw]`, 9.5, 0.6);
+      show($("pcb-box"), 9.9, 0.15, { y: 30 });
+      fx(10.1, "rgb", 1, 0.25);
       cam(
-        9.1,
+        10.1,
         0.7,
         { x: 0, y: 24, z: STAGE.pcb + 0.5, roll: 0.6, fov: 46 },
         "power2.inOut",
       );
-      show($("circuit"), 9.45, 0.02);
-      draw(`${$("circuit")} [data-draw]`, 9.45, 0.4, 0.006);
-      pop(`${$("circuit")} [data-pop]`, 9.75, 0.004);
-      pop(`${$("tools")} > *`, 9.7, 0.08);
-      show($("tools"), 9.7, 0.01);
-      hide($("scope"), 10.1);
-      hide($("pcb-box"), 10.15);
-      hide($("tools"), 10.2);
-      hide($("circuit"), 10.25);
-      shutter(10.25);
+      show($("circuit"), 10.45, 0.02);
+      draw(`${$("circuit")} [data-draw]`, 10.45, 0.4, 0.006);
+      pop(`${$("circuit")} [data-pop]`, 10.75, 0.004);
+      pop(`${$("tools")} > *`, 10.7, 0.08);
+      show($("tools"), 10.7, 0.01);
+      hide($("scope"), 11.1);
+      hide($("pcb-box"), 11.15);
+      hide($("tools"), 11.2);
+      hide($("circuit"), 11.25);
+      shutter(11.25);
 
       /* ===== 03 HARDWARE — 空き缶の衛星 ===== */
-      flash(10.35, C.paper);
-      under(10.35, C.paper);
-      shot(10.35, "cansat");
-      punch(10.35, 40);
-      cam(10.35, 2.7, { x: 1.2, y: 1.1, z: -61.8, tx: -0.2, ty: 2.6 });
-      show($("target"), 10.9, 0.15, { scale: 2 });
-      head("hw-h", 10.95, 11.9);
+      flash(11.35, C.paper);
+      under(11.35, C.paper);
+      shot(11.35, "cansat");
+      punch(11.35, 40);
+      cam(11.35, 2.7, { x: 1.2, y: 1.1, z: -61.8, tx: -0.2, ty: 2.6 });
+      show($("target"), 11.9, 0.15, { scale: 2 });
+      head("hw-h", 11.95, 12.9);
       show($("telemetry"), 11, 0.12, { x: 40 });
-      count("[data-alt]", 11.05, 1.8, 400, 0, (v) =>
+      count("[data-alt]", 12.05, 1.8, 400, 0, (v) =>
         String(Math.round(v)).padStart(4, "0"),
       );
-      count("[data-vel]", 11.05, 0.3, 0, -5.2, (v) => v.toFixed(1));
-      draw(`${$("telemetry")} [data-draw]`, 11.05, 1.8);
-      show($("hw-box"), 11.95, 0.15, { y: 30 });
-      focus(11.95, 0.2, 5);
-      focus(12.8, 0.15, 0);
+      count("[data-vel]", 12.05, 0.3, 0, -5.2, (v) => v.toFixed(1));
+      draw(`${$("telemetry")} [data-draw]`, 12.05, 1.8);
+      show($("hw-box"), 12.95, 0.15, { y: 30 });
+      focus(12.95, 0.2, 5);
+      focus(13.8, 0.15, 0);
       hide($("hw-box"), 13);
       hide($("target"), 13);
       hide($("telemetry"), 13);
-      fx(13.05, "glitch", 1, 0.15);
+      fx(14.05, "glitch", 1, 0.15);
 
       /* ===== 04 RADIO — 赤。手が ESP32 へ伸びる。電波と、パケットの中身 ===== */
-      flash(13.15, C.red);
-      under(13.15, C.red);
-      set(13.15, { style: 0 });
-      shot(13.15, "esp32");
-      cam(13.15, 2.5, { x: -0.6, y: 2.2, z: -134 });
-      val(13.2, 0.8, { reach: 1 }, "power2.out");
-      head("radio-h", 13.25, 14);
-      show($("waves"), 13.7, 0.2, { scale: 0.3 });
-      show($("chirp"), 13.8, 0.12, { x: 40 });
-      draw(`${$("chirp")} [data-draw]`, 13.85, 0.08, 0.03);
-      show($("packet"), 14.2, 0.05);
-      pop(`${$("packet")} [data-pop]`, 14.2, 0.05);
-      type(`${$("packet")} [data-type]`, 14.35, 0.4);
-      show($("radio-box"), 14.5, 0.15, { y: 30 });
-      hide($("chirp"), 15.15);
-      hide($("packet"), 15.15);
-      hide($("radio-box"), 15.15);
-      fx(15.2, "rgb", 1.2, 0.3);
-      show($("split"), 15.2, 0.01);
+      flash(14.15, C.red);
+      under(14.15, C.red);
+      set(14.15, { style: 0 });
+      shot(14.15, "esp32");
+      cam(14.15, 2.5, { x: -0.6, y: 2.2, z: -134 });
+      val(14.2, 0.8, { reach: 1 }, "power2.out");
+      head("radio-h", 14.25, 14);
+      show($("waves"), 14.7, 0.2, { scale: 0.3 });
+      show($("chirp"), 14.8, 0.12, { x: 40 });
+      draw(`${$("chirp")} [data-draw]`, 14.85, 0.08, 0.03);
+      show($("packet"), 15.2, 0.05);
+      pop(`${$("packet")} [data-pop]`, 15.2, 0.05);
+      type(`${$("packet")} [data-type]`, 15.35, 0.4);
+      show($("radio-box"), 15.5, 0.15, { y: 30 });
+      hide($("chirp"), 16.15);
+      hide($("packet"), 16.15);
+      hide($("radio-box"), 16.15);
+      fx(16.2, "rgb", 1.2, 0.3);
+      show($("split"), 16.2, 0.01);
       tl.fromTo(
         q(`${$("split")} > div`),
         { yPercent: (i) => (i % 2 ? -100 : 100) },
         { yPercent: 0, duration: 0.1, stagger: 0.05, ease: "expo.out" },
-        15.22,
+        16.22,
       );
       tl.to(
         q(`${$("split")} > div`),
@@ -948,108 +949,108 @@ export function Experience() {
           stagger: 0.04,
           ease: "expo.in",
         },
-        15.58,
+        16.58,
       );
-      hide($("split"), 15.72, 0.01);
-      hide($("waves"), 15.7);
+      hide($("split"), 16.72, 0.01);
+      hide($("waves"), 16.7);
 
       /* ===== 05 EDGE — マイコン 3 台で組むサーバー。基板を真上から ===== */
-      flash(15.75, C.ame);
-      under(15.75, C.ink);
-      set(15.75, { style: 1 });
-      shot(15.75, "edge");
-      cam(15.75, 2.5, { x: 7, y: 11, z: STAGE.pcb + 7, roll: 0.3 });
-      val(15.75, 1.0, { pulse: 2.5 }, "power2.in");
-      fx(15.8, "rgb", 1, 0.2);
-      head("edge-h", 15.85, 16.75);
-      show($("mesh"), 16.5, 0.1, { scale: 0.9 });
-      draw(`${$("mesh")} [data-draw]`, 16.55, 0.35, 0.05);
-      pop(`${$("mesh")} [data-pop]`, 16.55, 0.08);
-      show($("edge-box"), 17.05, 0.15, { y: 30 });
-      hide($("mesh"), 18.15);
-      hide($("edge-box"), 18.15);
-      fx(18.2, "glitch", 1, 0.15);
+      flash(16.75, C.ame);
+      under(16.75, C.ink);
+      set(16.75, { style: 1 });
+      shot(16.75, "edge");
+      cam(16.75, 2.5, { x: 7, y: 11, z: STAGE.pcb + 7, roll: 0.3 });
+      val(16.75, 1.0, { pulse: 2.5 }, "power2.in");
+      fx(16.8, "rgb", 1, 0.2);
+      head("edge-h", 16.85, 17.75);
+      show($("mesh"), 17.5, 0.1, { scale: 0.9 });
+      draw(`${$("mesh")} [data-draw]`, 17.55, 0.35, 0.05);
+      pop(`${$("mesh")} [data-pop]`, 17.55, 0.08);
+      show($("edge-box"), 18.05, 0.15, { y: 30 });
+      hide($("mesh"), 19.15);
+      hide($("edge-box"), 19.15);
+      fx(19.2, "glitch", 1, 0.15);
 
       /* ===== 06 KERNEL — 赤。七芒星の前で膝をつく影。中身を覗く ===== */
-      flash(18.35, C.ink);
-      under(18.35, C.red); // 間に EDGE（黒地）が入ったので、赤に戻す
-      set(18.37, { style: 1 });
-      shot(18.37, "kernel");
-      cam(18.37, 2.6, { y: 2.2, z: -202.5 });
-      show($("star"), 18.4, 0.2, { scale: 0.3, rotate: -60 });
+      flash(19.35, C.ink);
+      under(19.35, C.red); // 間に EDGE（黒地）が入ったので、赤に戻す
+      set(19.37, { style: 1 });
+      shot(19.37, "kernel");
+      cam(19.37, 2.6, { y: 2.2, z: -202.5 });
+      show($("star"), 19.4, 0.2, { scale: 0.3, rotate: -60 });
       tl.fromTo(
         q(`${$("star")} svg`),
         { rotate: 0 },
         { rotate: -70, duration: 2.6, ease: "none" },
-        18.37,
+        19.37,
       );
-      slam("slam-inside", 18.5, 0.06, 19);
-      show($("tux"), 19.02, 0.01);
-      punch(19.02, 42);
-      strobe(19.04, 5, 0.04);
-      hide($("tux"), 19.3, 0.02);
-      show($("gantt"), 19.3, 0.12, { x: -40 });
+      slam("slam-inside", 19.5, 0.06, 19);
+      show($("tux"), 20.02, 0.01);
+      punch(20.02, 42);
+      strobe(20.04, 5, 0.04);
+      hide($("tux"), 20.3, 0.02);
+      show($("gantt"), 20.3, 0.12, { x: -40 });
       tl.fromTo(
         q("[data-bar]"),
         { scaleX: 0 },
         { scaleX: 1, duration: 0.08, stagger: 0.012, ease: "power2.out" },
-        19.35,
+        20.35,
       );
-      show($("syscalls"), 19.5, 0.12, { x: 40 });
-      type(`${$("syscalls")} [data-type]`, 19.55, 0.1, 0.12);
+      show($("syscalls"), 20.5, 0.12, { x: 40 });
+      type(`${$("syscalls")} [data-type]`, 20.55, 0.1, 0.12);
       show($("kernel-box"), 20, 0.15, { y: 30 });
-      hide($("gantt"), 20.7);
-      hide($("syscalls"), 20.7);
-      hide($("kernel-box"), 20.8);
-      hide($("star"), 20.9);
-      shutter(20.95);
+      hide($("gantt"), 21.7);
+      hide($("syscalls"), 21.7);
+      hide($("kernel-box"), 21.8);
+      hide($("star"), 21.9);
+      shutter(21.95);
 
       /* ===== 07 SOURCE — 光の線のトンネル。ソースから一つずつ ===== */
-      under(21.02, C.ink);
-      shot(21.05, "stream");
-      cam(21.05, 2.2, { z: -298, roll: 0.3 });
-      val(21.05, 0.6, { speed: 1 }, "power2.in");
-      show($("src-title"), 21.15, 0.05);
-      scramble(`${$("src-title")} [data-scr]`, 21.15, 0.45);
-      hide($("src-title"), 22.1);
-      show($("pkgs"), 21.35, 0.12, { x: 40 });
+      under(22.02, C.ink);
+      shot(22.05, "stream");
+      cam(22.05, 2.2, { z: -298, roll: 0.3 });
+      val(22.05, 0.6, { speed: 1 }, "power2.in");
+      show($("src-title"), 22.15, 0.05);
+      scramble(`${$("src-title")} [data-scr]`, 22.15, 0.45);
+      hide($("src-title"), 23.1);
+      show($("pkgs"), 22.35, 0.12, { x: 40 });
       tl.fromTo(
         q("[data-pkgs]"),
         { yPercent: 0 },
         { yPercent: -50, duration: 1.8, ease: "none" },
-        21.4,
+        22.4,
       );
       tl.fromTo(
         q("[data-pbar]"),
         { scaleX: 0 },
         { scaleX: 1, duration: 1.8, ease: "none" },
-        21.4,
+        22.4,
       );
-      count("[data-pct]", 21.4, 1.8, 0, 100, (v) => `${Math.round(v)}%`);
-      count("[data-counter]", 21.4, 1.8, 0, 94, (v) =>
+      count("[data-pct]", 22.4, 1.8, 0, 100, (v) => `${Math.round(v)}%`);
+      count("[data-counter]", 22.4, 1.8, 0, 94, (v) =>
         String(Math.round(v)).padStart(3, "0"),
       );
-      fx(22.12, "pixel", 28, 0.3);
+      fx(23.12, "pixel", 28, 0.3);
       show($("src-box"), 20, 0.15, { y: 30 });
-      hide($("src-box"), 23.25);
-      hide($("pkgs"), 23.25);
+      hide($("src-box"), 24.25);
+      hide($("pkgs"), 24.25);
       val(21, 0.45, { speed: 3 }, "power3.in"); // スピードランプ
       cam(21, 0.45, { fov: 85 }, "power3.in");
-      fx(23.5, "rgb", 1.5, 0.15);
-      flash(23.66, C.paper);
+      fx(24.5, "rgb", 1.5, 0.15);
+      flash(24.66, C.paper);
 
       /* ===== 08 LANGUAGE — まず「使用言語」と名乗ってから、言葉ごとに色が変わる ===== */
-      under(23.7, C.ink, 0.01);
-      shot(23.7, "void");
-      head("lang-h", 23.72, 24.42);
-      show($("lang-list"), 23.95, 0.02);
-      type(`${$("lang-list")} span`, 23.95, 0.08, 0.1);
-      hide($("lang-list"), 24.4, 0.02);
-      fx(24.42, "glitch", 1, 0.1);
-      cam(24.5, 0.01, { fov: 55, roll: 0 });
-      val(24.5, 0.5, { speed: 0.3 });
+      under(24.7, C.ink, 0.01);
+      shot(24.7, "void");
+      head("lang-h", 24.72, 25.42);
+      show($("lang-list"), 24.95, 0.02);
+      type(`${$("lang-list")} span`, 24.95, 0.08, 0.1);
+      hide($("lang-list"), 25.4, 0.02);
+      fx(25.42, "glitch", 1, 0.1);
+      cam(25.5, 0.01, { fov: 55, roll: 0 });
+      val(25.5, 0.5, { speed: 0.3 });
       LANGS.forEach((l, i) => {
-        const t0 = 24.5 + i * 0.75;
+        const t0 = 25.5 + i * 0.75;
         under(t0, l.bg, 0.01);
         strobe(t0, 2, 0.02);
         show($(`lang-${l.k}`), t0, 0.01);
@@ -1074,8 +1075,8 @@ export function Experience() {
         type(`${$(`lang-${l.k}`)} [data-type]`, t0 + 0.16, 0.42);
         hide($(`lang-${l.k}`), t0 + 0.72, 0.02);
       });
-      under(26.75, C.ink, 0.01);
-      show($("kaleido"), 26.75, 0.01);
+      under(27.75, C.ink, 0.01);
+      show($("kaleido"), 27.75, 0.01);
       tl.fromTo(
         q(`${$("kaleido")} > *`),
         { autoAlpha: 0, scale: 0 },
@@ -1086,27 +1087,27 @@ export function Experience() {
           stagger: { each: 0.02, grid: [3, 3], from: "center" },
           ease: "back.out(2)",
         },
-        26.75,
+        27.75,
       );
-      strobe(26.95, 4, 0.03);
-      hide($("kaleido"), 27.12, 0.02);
-      show($("pix-title"), 27.15, 0.02);
-      scramble(`${$("pix-title")} [data-scr]`, 27.15, 0.3);
-      show($("pipeline"), 27.2, 0.02);
-      pop(`${$("pipeline")} [data-pop]`, 27.2, 0.05);
-      draw(`${$("pipeline")} [data-draw]`, 27.2, 0.4);
-      show($("lang-box"), 27.55, 0.15, { y: 30 });
-      hide($("pix-title"), 28.1);
-      hide($("pipeline"), 28.1);
-      hide($("lang-box"), 28.1);
+      strobe(27.95, 4, 0.03);
+      hide($("kaleido"), 28.12, 0.02);
+      show($("pix-title"), 28.15, 0.02);
+      scramble(`${$("pix-title")} [data-scr]`, 28.15, 0.3);
+      show($("pipeline"), 28.2, 0.02);
+      pop(`${$("pipeline")} [data-pop]`, 28.2, 0.05);
+      draw(`${$("pipeline")} [data-draw]`, 28.2, 0.4);
+      show($("lang-box"), 28.55, 0.15, { y: 30 });
+      hide($("pix-title"), 29.1);
+      hide($("pipeline"), 29.1);
+      hide($("lang-box"), 29.1);
 
       /* ===== 09 UNIX — Arch → Chimera → FreeBSD。ひとつのことを、うまく ===== */
-      flash(28.18, C.paper);
-      set(28.2, { style: 1 });
-      shot(28.2, "void");
-      show($("os-rail"), 28.2, 0.01);
+      flash(29.18, C.paper);
+      set(29.2, { style: 1 });
+      shot(29.2, "void");
+      show($("os-rail"), 29.2, 0.01);
       OSES.forEach((o, i) => {
-        const t0 = 28.2 + i * 0.42,
+        const t0 = 29.2 + i * 0.42,
           sel = $(`os-${i}`);
         under(t0, o.bg, 0.01);
         if (i) fx(t0, "glitch", 0.8, 0.12);
@@ -1137,63 +1138,63 @@ export function Experience() {
         );
         hide(sel, t0 + 0.4, 0.02);
       });
-      hide($("os-rail"), 29.45, 0.02);
-      under(29.48, C.ink, 0.01);
-      head("unix-h", 29.5, 30.35);
-      show($("mcilroy"), 29.75, 0.1);
-      hide($("mcilroy"), 30.32);
-      strobe(30.35, 2, 0.02);
-      under(30.38, C.yellow, 0.01);
-      show($("cmds"), 30.4, 0.02);
-      type(`${$("cmds")} [data-type]`, 30.42, 0.3);
-      pop(`${$("cmds")} [data-pop]`, 30.5, 0.025);
-      show($("unix-box"), 30.6, 0.12, { y: 30 });
-      hide($("cmds"), 31.15);
-      hide($("unix-box"), 31.15);
+      hide($("os-rail"), 30.45, 0.02);
+      under(30.48, C.ink, 0.01);
+      head("unix-h", 30.5, 31.35);
+      show($("mcilroy"), 30.75, 0.1);
+      hide($("mcilroy"), 31.32);
+      strobe(31.35, 2, 0.02);
+      under(31.38, C.yellow, 0.01);
+      show($("cmds"), 31.4, 0.02);
+      type(`${$("cmds")} [data-type]`, 31.42, 0.3);
+      pop(`${$("cmds")} [data-pop]`, 31.5, 0.025);
+      show($("unix-box"), 31.6, 0.12, { y: 30 });
+      hide($("cmds"), 32.15);
+      hide($("unix-box"), 32.15);
 
       /* ===== 10 WEB — 散らばった窓が並び直す。いま見ているこのページも ===== */
-      under(31.22, C.paper, 0.01);
-      shot(31.22, "windows");
-      punch(31.22, 46);
-      cam(31.22, 2.4, { y: 3.4, z: -438 });
-      val(31.25, 0.9, { tile: 1 }, "power2.inOut");
-      show($("web-title"), 31.25, 0.02);
-      scramble(`${$("web-title")} [data-scr]`, 31.25, 0.35);
-      pop(`${$("web-title")} i`, 31.32, 0.06);
-      show($("web-code"), 31.75, 0.1, { x: 40 });
+      under(32.22, C.paper, 0.01);
+      shot(32.22, "windows");
+      punch(32.22, 46);
+      cam(32.22, 2.4, { y: 3.4, z: -438 });
+      val(32.25, 0.9, { tile: 1 }, "power2.inOut");
+      show($("web-title"), 32.25, 0.02);
+      scramble(`${$("web-title")} [data-scr]`, 32.25, 0.35);
+      pop(`${$("web-title")} i`, 32.32, 0.06);
+      show($("web-code"), 32.75, 0.1, { x: 40 });
       type(`${$("web-code")} [data-type]`, 31, 0.5);
-      hide($("web-title"), 32.38);
-      hide($("web-code"), 32.38);
-      head("web-h", 32.42, 33.15);
-      show($("web-box"), 32.6, 0.15, { y: 30 });
-      hide($("web-box"), 33.55);
+      hide($("web-title"), 33.38);
+      hide($("web-code"), 33.38);
+      head("web-h", 33.42, 34.15);
+      show($("web-box"), 33.6, 0.15, { y: 30 });
+      hide($("web-box"), 34.55);
       // ホイップパン（素早く横に振ってぼかす）
-      cam(33.6, 0.2, { tx: 14 }, "power4.in");
-      focus(33.6, 0.2, 10);
-      fx(33.65, "rgb", 1.5, 0.15);
-      flash(33.82, C.paper);
-      focus(33.84, 0.02, 0);
+      cam(34.6, 0.2, { tx: 14 }, "power4.in");
+      focus(34.6, 0.2, 10);
+      fx(34.65, "rgb", 1.5, 0.15);
+      flash(34.82, C.paper);
+      focus(34.84, 0.02, 0);
 
       /* ===== 11 DESKTOP — CRT が起動する → Seoritsu. と、毎日の机の層 ===== */
-      under(33.85, C.red);
-      set(33.85, { style: 0 });
-      shot(33.85, "crt");
-      cam(33.85, 1.0, { x: -0.3, y: 2.6, z: -374.2 });
-      val(33.9, 0.85, { boot: 1 });
-      show($("crt-label"), 33.9, 0.02);
-      type(`${$("crt-label")} span`, 33.91, 0.3);
-      hide($("crt-label"), 34.75);
-      fx(34.75, "glitch", 1.2, 0.12);
-      flash(34.85, C.ame);
-      show($("desk"), 34.87, 0.02);
+      under(34.85, C.red);
+      set(34.85, { style: 0 });
+      shot(34.85, "crt");
+      cam(34.85, 1.0, { x: -0.3, y: 2.6, z: -374.2 });
+      val(34.9, 0.85, { boot: 1 });
+      show($("crt-label"), 34.9, 0.02);
+      type(`${$("crt-label")} span`, 34.91, 0.3);
+      hide($("crt-label"), 35.75);
+      fx(35.75, "glitch", 1.2, 0.12);
+      flash(35.85, C.ame);
+      show($("desk"), 35.87, 0.02);
       tl.fromTo(
         q("[data-desk-dots] i"),
         { scale: 0 },
         { scale: 1, duration: 0.15, stagger: 0.008, ease: "back.out(3)" },
-        34.9,
+        35.9,
       );
-      show($("desk-title"), 34.9, 0.15, { scale: 1.5 });
-      show($("stack"), 35.3, 0.01);
+      show($("desk-title"), 35.9, 0.15, { scale: 1.5 });
+      show($("stack"), 36.3, 0.01);
       tl.fromTo(
         q("[data-layer]"),
         { autoAlpha: 0, yPercent: 80 },
@@ -1204,25 +1205,25 @@ export function Experience() {
           stagger: { each: 0.08, from: "end" },
           ease: "expo.out",
         },
-        35.3,
+        36.3,
       );
       show($("desk-box"), 35, 0.15, { y: 30 });
       tl.fromTo(
         q($("desk")),
         { clipPath: "inset(0% 0% 0% 0%)" },
         { clipPath: "inset(0% 0% 0% 100%)", duration: 0.12, ease: "power3.in" },
-        36.48,
+        37.48,
       );
 
       /* ===== 12 TERMINAL — ターミナルの中で MV を流す（点字で描く） ===== */
-      under(36.6, C.ink, 0.01);
-      set(36.6, { style: 1 });
-      shot(36.6, "void");
-      head("term-h", 36.65, 37.3);
-      iris(37.25, C.paper);
-      under(37.37, C.paper, 0.01);
-      show($("term"), 37.37, 0.02);
-      type(`${$("term")} [data-type]`, 37.4, 0.35, 0.4);
+      under(37.6, C.ink, 0.01);
+      set(37.6, { style: 1 });
+      shot(37.6, "void");
+      head("term-h", 37.65, 38.3);
+      iris(38.25, C.paper);
+      under(38.37, C.paper, 0.01);
+      show($("term"), 38.37, 0.02);
+      type(`${$("term")} [data-type]`, 38.4, 0.35, 0.4);
       const bra = one("[data-braille]");
       const mv = { f: 0 };
       tl.fromTo(
@@ -1236,45 +1237,45 @@ export function Experience() {
             if (bra) bra.textContent = braille(mv.f * 9);
           },
         },
-        37.4,
+        38.4,
       );
       tl.fromTo(
         q("[data-tprog]"),
         { scaleX: 0 },
         { scaleX: 1, duration: 1.6, ease: "none" },
-        37.4,
+        38.4,
       );
       fx(38, "pixel", 18, 0.25);
-      show($("term-box"), 38.05, 0.15, { y: 30 });
+      show($("term-box"), 39.05, 0.15, { y: 30 });
       hide($("term-box"), 39);
-      hide($("term"), 39.05, 0.04);
-      flash(39.12, C.ink);
+      hide($("term"), 40.05, 0.04);
+      flash(40.12, C.ink);
 
       /* ===== 13 FUTURE — 黒地を、人が歩いて集まってくる。次は英国で ===== */
-      under(39.2, C.ink);
-      set(39.2, { style: 1 });
-      shot(39.2, "gather");
-      cam(39.2, 3.1, { x: 0, y: 3.2, z: -503 });
-      val(39.25, 2.3, { gather: 1 });
-      slam("slam-next", 39.3, 0.07, 39);
-      head("future-h", 39.85, 40.75);
-      show($("path"), 39.95, 0.02);
+      under(40.2, C.ink);
+      set(40.2, { style: 1 });
+      shot(40.2, "gather");
+      cam(40.2, 3.1, { x: 0, y: 3.2, z: -503 });
+      val(40.25, 2.3, { gather: 1 });
+      slam("slam-next", 40.3, 0.07, 39);
+      head("future-h", 40.85, 41.75);
+      show($("path"), 40.95, 0.02);
       pop(`${$("path")} [data-pop]`, 37, 0.14);
-      hide($("path"), 40.75);
-      fx(40.78, "rgb", 1, 0.2);
+      hide($("path"), 41.75);
+      fx(41.78, "rgb", 1, 0.2);
       show($("cheri"), 40, 0.1, { x: -40 });
-      pop(`${$("cheri")} [data-pop]`, 40.85, 0.06);
+      pop(`${$("cheri")} [data-pop]`, 41.85, 0.06);
       show($("kernels"), 38, 0.1, { x: 40 });
-      pop(`${$("kernels")} [data-pop]`, 41.05, 0.06);
-      show($("future-box"), 41.3, 0.15, { y: 30 });
-      hide($("cheri"), 42.3);
-      hide($("kernels"), 42.3);
-      hide($("future-box"), 42.35);
+      pop(`${$("kernels")} [data-pop]`, 42.05, 0.06);
+      show($("future-box"), 42.3, 0.15, { y: 30 });
+      hide($("cheri"), 43.3);
+      hide($("kernels"), 43.3);
+      hide($("future-box"), 43.35);
 
       /* ===== RECAP — 全場面を素早く切り返す ===== */
-      show($("recap"), 42.5, 0.01);
+      show($("recap"), 43.5, 0.01);
       RECAP.forEach(([k, bg, style], i) => {
-        const t0 = 42.5 + i * 0.12;
+        const t0 = 43.5 + i * 0.12;
         shot(t0, k);
         under(t0, bg, 0.005);
         set(t0, { style });
@@ -1287,19 +1288,19 @@ export function Experience() {
         punch(t0, SHOT[k].fov);
         if (i % 3 === 2) strobe(t0 + 0.06, 2, 0.02);
       });
-      fx(42.5, "glitch", 0.6, 1.2);
-      hide($("recap"), 43.7, 0.01);
-      shot(43.7, "void");
-      under(43.7, C.ink, 0.005);
-      head("final-h", 43.75, 44.35);
+      fx(43.5, "glitch", 0.6, 1.2);
+      hide($("recap"), 44.7, 0.01);
+      shot(44.7, "void");
+      under(44.7, C.ink, 0.005);
+      head("final-h", 44.75, 45.35);
 
       /* ===== CREDITS ===== */
-      show($("credits"), 44.4, 0.05);
+      show($("credits"), 45.4, 0.05);
       tl.fromTo(
         q("[data-roll]"),
         { yPercent: 25 },
         { yPercent: -100, duration: 1.7, ease: "none" },
-        44.42,
+        45.42,
       );
       tl.set({}, {}, SCENES);
 
@@ -1452,27 +1453,13 @@ export function Experience() {
         {/* INDEX */}
         <div className={s.menu} data-slot="menu" aria-hidden="true">
           <ol className={s.toc}>
-            {[
-              "02 CIRCUIT",
-              "03 HARDWARE",
-              "04 RADIO",
-              "05 EDGE",
-              "06 KERNEL",
-              "07 SOURCE",
-              "08 LANGUAGE",
-              "09 UNIX",
-              "10 WEB",
-              "11 DESKTOP",
-              "12 TERMINAL",
-              "13 FUTURE",
-            ].map((l) => (
-              <li key={l}>{l}</li>
+            {TOC.map(([n, l]) => (
+              <li key={n}>{`${n} ${l}`}</li>
             ))}
           </ol>
-          <Shape k="ring" n="02" label="CIRCUIT" />
-          <Shape k="minus" n="04" label="RADIO" />
-          <Shape k="plus" n="06" label="KERNEL" />
-          <Shape k="diamond" n="07+" label="SOURCE → FUTURE" />
+          {TOC.map(([n, l], i) => (
+            <Shape key={n} i={i} n={n} label={l} />
+          ))}
         </div>
 
         {/* 02 CIRCUIT */}
@@ -2158,83 +2145,91 @@ function Head({
   );
 }
 
-function Shape({
-  k,
-  n,
-  label,
-}: {
-  k: "ring" | "minus" | "plus" | "diamond";
-  n: string;
-  label: string;
-}) {
+/** 目次の 1 項目ぶんの図形。章の中身にちなんだ形（5 色だけ） */
+function Shape({ i, n, label }: { i: number; n: string; label: string }) {
+  const P = C.paper, R = C.red, Y = C.yellow, A = C.ame, K = C.ink;
+  const art = [
+    // 02 CIRCUIT: パッドの付いた輪
+    <>
+      <circle cx="100" cy="100" r="62" fill="none" stroke={R} strokeWidth="14" />
+      {[0, 90, 180, 270].map((a) => (
+        <circle key={a} cx={100 + Math.cos((a * Math.PI) / 180) * 62} cy={100 + Math.sin((a * Math.PI) / 180) * 62} r="13" fill={Y} stroke={P} strokeWidth="4" />
+      ))}
+    </>,
+    // 03 HARDWARE: 空き缶（衛星）
+    <>
+      <rect x="62" y="48" width="76" height="104" fill={P} />
+      <ellipse cx="100" cy="48" rx="38" ry="12" fill={Y} />
+      <ellipse cx="100" cy="152" rx="38" ry="12" fill={P} />
+      <rect x="62" y="88" width="76" height="16" fill={R} />
+      <line x1="100" y1="36" x2="100" y2="12" stroke={K} strokeWidth="5" />
+    </>,
+    // 04 RADIO: 電波
+    <>
+      {[30, 55, 80].map((r) => (
+        <path key={r} d={`M ${100 - r} ${150 - r} A ${r * 1.4} ${r * 1.4} 0 0 1 ${100 + r} ${150 - r}`} fill="none" stroke={r === 55 ? R : P} strokeWidth="12" strokeLinecap="round" />
+      ))}
+      <circle cx="100" cy="150" r="14" fill={Y} />
+    </>,
+    // 05 EDGE: 3 台がつながる
+    <>
+      <path d="M100 40 L40 150 L160 150 Z" fill="none" stroke={P} strokeWidth="8" />
+      {[[100, 40, R], [40, 150, Y], [160, 150, K]].map(([x, y, c]) => (
+        <rect key={`${x}`} x={+x - 20} y={+y - 20} width="40" height="40" fill={c as string} stroke={P} strokeWidth="4" />
+      ))}
+    </>,
+    // 06 KERNEL: 七芒星
+    <polygon points={Array.from({ length: 7 }, (_, j) => { const a = ((j * 3) / 7) * Math.PI * 2 - Math.PI / 2; return `${100 + Math.cos(a) * 80},${100 + Math.sin(a) * 80}`; }).join(" ")} fill="none" stroke={K} strokeWidth="7" strokeLinejoin="round" />,
+    // 07 SOURCE: 光のトンネル
+    <>
+      {[80, 58, 38, 20].map((r, j) => (
+        <rect key={r} x={100 - r} y={100 - r} width={r * 2} height={r * 2} fill="none" stroke={j % 2 ? R : P} strokeWidth="7" transform={`rotate(${j * 12} 100 100)`} />
+      ))}
+    </>,
+    // 08 LANGUAGE: 波かっこ
+    <text x="100" y="138" textAnchor="middle" fontSize="120" fontWeight="900" fontFamily="var(--font-mono)" fill={P}>
+      {"{"}
+      <tspan fill={R}>;</tspan>
+      {"}"}
+    </text>,
+    // 09 UNIX: プロンプトとパイプ
+    <>
+      <rect x="30" y="50" width="140" height="100" fill={K} />
+      <path d="M50 80 L75 100 L50 120" fill="none" stroke={Y} strokeWidth="9" />
+      <rect x="88" y="114" width="40" height="9" fill={P} />
+      <rect x="146" y="64" width="9" height="72" fill={R} />
+    </>,
+    // 10 WEB: 並び直す窓
+    <>
+      {Array.from({ length: 9 }, (_, j) => (
+        <rect key={j} x={38 + (j % 3) * 44} y={38 + Math.floor(j / 3) * 44} width="36" height="36" fill={j === 4 ? R : j % 2 ? P : Y} />
+      ))}
+    </>,
+    // 11 DESKTOP: CRT
+    <>
+      <rect x="36" y="42" width="128" height="96" rx="10" fill={P} />
+      <rect x="50" y="54" width="100" height="70" fill={K} />
+      <rect x="60" y="66" width="40" height="7" fill={Y} />
+      <rect x="60" y="80" width="64" height="7" fill={A} />
+      <rect x="84" y="138" width="32" height="18" fill={P} />
+      <rect x="62" y="154" width="76" height="10" fill={R} />
+    </>,
+    // 12 TERMINAL: 点字（2×4 の点）
+    <>
+      {Array.from({ length: 8 }, (_, j) => (
+        <circle key={j} cx={78 + (j % 2) * 44} cy={46 + Math.floor(j / 2) * 36} r="13" fill={[0, 3, 4, 7].includes(j) ? K : P} />
+      ))}
+    </>,
+    // 13 FUTURE: 先へ
+    <>
+      <rect x="55" y="55" width="90" height="90" transform="rotate(45 100 100)" fill={Y} />
+      <rect x="78" y="78" width="44" height="44" transform="rotate(45 100 100)" fill={A} />
+      <path d="M150 100 L185 100 M172 86 L186 100 L172 114" fill="none" stroke={R} strokeWidth="8" />
+    </>,
+  ][i];
   return (
-    <div className={s.shape} data-shape={k}>
-      <svg viewBox="0 0 200 200">
-        {k === "ring" && (
-          <>
-            <circle
-              cx="100"
-              cy="100"
-              r="62"
-              fill="none"
-              stroke={C.red}
-              strokeWidth="14"
-            />
-            {[0, 90, 180, 270].map((a) => (
-              <circle
-                key={a}
-                cx={100 + Math.cos((a * Math.PI) / 180) * 62}
-                cy={100 + Math.sin((a * Math.PI) / 180) * 62}
-                r="13"
-                fill={C.yellow}
-                stroke={C.paper}
-                strokeWidth="4"
-              />
-            ))}
-          </>
-        )}
-        {k === "minus" && (
-          <>
-            <circle cx="100" cy="100" r="86" fill={C.paper} />
-            <rect x="64" y="94" width="72" height="12" fill={C.red} />
-            <circle cx="100" cy="34" r="9" fill={C.ame} />
-          </>
-        )}
-        {k === "plus" && (
-          <>
-            <rect x="92" y="30" width="16" height="140" rx="8" fill={C.paper} />
-            <rect x="30" y="92" width="140" height="16" rx="8" fill={C.paper} />
-            {[
-              [55, 55],
-              [145, 55],
-              [55, 145],
-              [145, 145],
-            ].map(([x, y]) => (
-              <circle key={`${x}${y}`} cx={x} cy={y} r="9" fill={C.red} />
-            ))}
-          </>
-        )}
-        {k === "diamond" && (
-          <>
-            <rect
-              x="55"
-              y="55"
-              width="90"
-              height="90"
-              transform="rotate(45 100 100)"
-              fill={C.yellow}
-            />
-            <rect
-              x="78"
-              y="78"
-              width="44"
-              height="44"
-              transform="rotate(45 100 100)"
-              fill={C.ame}
-            />
-          </>
-        )}
-      </svg>
+    <div className={s.shape} data-shape={i}>
+      <svg viewBox="0 0 200 200">{art}</svg>
       <p>
         <b>{n}</b>
         {label}

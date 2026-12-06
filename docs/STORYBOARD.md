@@ -29,3 +29,4 @@ Times after 13.55 in the table above are from before EDGE and TERMINAL were inse
 WHOAMI (4.4–6.5, ame ground) was inserted after CORE: a braille self-portrait typed in a terminal and the halftone avatar; every later time shifted +2.2. Contacts live in `src/data/contact.ts` (null url = hidden). Regenerate the portrait with `python3 blender/portrait.py <photo>`.
 
 LANGUAGE (23.7) now opens with a 0.8-unit title card ("Languages I write in." / 使用言語) and numbers each panel 01–03; every later time shifted +0.8 (SCENES 46.2). A "SCROLL ↓" nudge appears after 1.4 s of idle when auto-scroll is off.
+INDEX now shows one shape per table-of-contents item (12, 0.15 units each) and highlights that row; INDEX lengthened by 1.0 (SCENES 47.2).

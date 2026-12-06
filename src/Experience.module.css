@@ -368,6 +368,12 @@
 }
 .toc li {
     min-height: 2em;
+    padding: 0 0.4em;
+    width: fit-content;
+}
+.toc li[data-on="1"] {
+    background: var(--ink);
+    color: var(--paper);
 }
 .shape {
     grid-area: 1 / 1;
