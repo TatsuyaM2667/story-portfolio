@@ -14,7 +14,7 @@ import { ProjectCard } from "./components/ProjectCard";
 import { projects, GITHUB_PROFILE, type Project } from "./data/projects";
 import { PORTRAIT, PORTRAIT_COLOR } from "./data/portrait";
 import { CONTACTS } from "./data/contact";
-import { scrollToY } from "./hooks/useLenis";
+import { scrollToEl, scrollToY } from "./hooks/useLenis";
 import { reducedMotion } from "./hooks/useReducedMotion";
 import {
   Logo,
@@ -339,6 +339,7 @@ const $ = (k: string) => `[data-slot="${k}"]`;
 export function Experience() {
   const root = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
+  const works = useRef<HTMLElement>(null);
   const [auto, setAuto] = useState(!reducedMotion); // 既定でオン。動きを減らす設定の人にはオフ
   const [nudge, setNudge] = useState(false);
 
@@ -363,6 +364,26 @@ export function Experience() {
       removeEventListener("scroll", check);
     };
   }, [auto]);
+
+  // エンドロールの終わりで止まっていたら、少し待って作品一覧・連絡先へ運ぶ（下に続くと気づかれにくいので）
+  useEffect(() => {
+    let timer = 0;
+    const check = () => {
+      const el = track.current;
+      const to = works.current;
+      if (!el || !to) return;
+      const end = el.offsetTop + el.offsetHeight - innerHeight;
+      const atEnd = Math.abs(window.scrollY - end) < 80;
+      if (!atEnd) return clearTimeout(timer), (timer = 0);
+      if (!timer) timer = window.setTimeout(() => scrollToEl(to), 2500);
+    };
+    check();
+    addEventListener("scroll", check, { passive: true });
+    return () => {
+      clearTimeout(timer);
+      removeEventListener("scroll", check);
+    };
+  }, []);
 
   // 自動スクロール（既定でオン）。ホイール・タッチ・キー操作で止まり、タイムラインの終わりで止まる
   useEffect(() => {
@@ -901,7 +922,7 @@ export function Experience() {
       cam(11.35, 2.7, { x: 1.2, y: 1.1, z: -61.8, tx: -0.2, ty: 2.6 });
       show($("target"), 11.9, 0.15, { scale: 2 });
       head("hw-h", 11.95, 12.9);
-      show($("telemetry"), 11, 0.12, { x: 40 });
+      show($("telemetry"), 12, 0.12, { x: 40 });
       count("[data-alt]", 12.05, 1.8, 400, 0, (v) =>
         String(Math.round(v)).padStart(4, "0"),
       );
@@ -910,9 +931,9 @@ export function Experience() {
       show($("hw-box"), 12.95, 0.15, { y: 30 });
       focus(12.95, 0.2, 5);
       focus(13.8, 0.15, 0);
-      hide($("hw-box"), 13);
-      hide($("target"), 13);
-      hide($("telemetry"), 13);
+      hide($("hw-box"), 14);
+      hide($("target"), 14);
+      hide($("telemetry"), 14);
       fx(14.05, "glitch", 1, 0.15);
 
       /* ===== 04 RADIO — 赤。手が ESP32 へ伸びる。電波と、パケットの中身 ===== */
@@ -922,7 +943,7 @@ export function Experience() {
       shot(14.15, "esp32");
       cam(14.15, 2.5, { x: -0.6, y: 2.2, z: -134 });
       val(14.2, 0.8, { reach: 1 }, "power2.out");
-      head("radio-h", 14.25, 14);
+      head("radio-h", 14.25, 15);
       show($("waves"), 14.7, 0.2, { scale: 0.3 });
       show($("chirp"), 14.8, 0.12, { x: 40 });
       draw(`${$("chirp")} [data-draw]`, 14.85, 0.08, 0.03);
@@ -984,7 +1005,7 @@ export function Experience() {
         { rotate: -70, duration: 2.6, ease: "none" },
         19.37,
       );
-      slam("slam-inside", 19.5, 0.06, 19);
+      slam("slam-inside", 19.5, 0.06, 20);
       show($("tux"), 20.02, 0.01);
       punch(20.02, 42);
       strobe(20.04, 5, 0.04);
@@ -998,7 +1019,7 @@ export function Experience() {
       );
       show($("syscalls"), 20.5, 0.12, { x: 40 });
       type(`${$("syscalls")} [data-type]`, 20.55, 0.1, 0.12);
-      show($("kernel-box"), 20, 0.15, { y: 30 });
+      show($("kernel-box"), 21, 0.15, { y: 30 });
       hide($("gantt"), 21.7);
       hide($("syscalls"), 21.7);
       hide($("kernel-box"), 21.8);
@@ -1031,11 +1052,11 @@ export function Experience() {
         String(Math.round(v)).padStart(3, "0"),
       );
       fx(23.12, "pixel", 28, 0.3);
-      show($("src-box"), 20, 0.15, { y: 30 });
+      show($("src-box"), 23.2, 0.15, { y: 30 });
       hide($("src-box"), 24.25);
       hide($("pkgs"), 24.25);
-      val(21, 0.45, { speed: 3 }, "power3.in"); // スピードランプ
-      cam(21, 0.45, { fov: 85 }, "power3.in");
+      val(24.2, 0.45, { speed: 3 }, "power3.in"); // スピードランプ
+      cam(24.2, 0.45, { fov: 85 }, "power3.in");
       fx(24.5, "rgb", 1.5, 0.15);
       flash(24.66, C.paper);
 
@@ -1162,7 +1183,7 @@ export function Experience() {
       scramble(`${$("web-title")} [data-scr]`, 32.25, 0.35);
       pop(`${$("web-title")} i`, 32.32, 0.06);
       show($("web-code"), 32.75, 0.1, { x: 40 });
-      type(`${$("web-code")} [data-type]`, 31, 0.5);
+      type(`${$("web-code")} [data-type]`, 32.8, 0.5);
       hide($("web-title"), 33.38);
       hide($("web-code"), 33.38);
       head("web-h", 33.42, 34.15);
@@ -1207,7 +1228,7 @@ export function Experience() {
         },
         36.3,
       );
-      show($("desk-box"), 35, 0.15, { y: 30 });
+      show($("desk-box"), 36.8, 0.15, { y: 30 });
       tl.fromTo(
         q($("desk")),
         { clipPath: "inset(0% 0% 0% 0%)" },
@@ -1245,9 +1266,9 @@ export function Experience() {
         { scaleX: 1, duration: 1.6, ease: "none" },
         38.4,
       );
-      fx(38, "pixel", 18, 0.25);
+      fx(39, "pixel", 18, 0.25);
       show($("term-box"), 39.05, 0.15, { y: 30 });
-      hide($("term-box"), 39);
+      hide($("term-box"), 40);
       hide($("term"), 40.05, 0.04);
       flash(40.12, C.ink);
 
@@ -1257,15 +1278,15 @@ export function Experience() {
       shot(40.2, "gather");
       cam(40.2, 3.1, { x: 0, y: 3.2, z: -503 });
       val(40.25, 2.3, { gather: 1 });
-      slam("slam-next", 40.3, 0.07, 39);
+      slam("slam-next", 40.3, 0.07, 40.8);
       head("future-h", 40.85, 41.75);
       show($("path"), 40.95, 0.02);
-      pop(`${$("path")} [data-pop]`, 37, 0.14);
+      pop(`${$("path")} [data-pop]`, 41, 0.14);
       hide($("path"), 41.75);
       fx(41.78, "rgb", 1, 0.2);
-      show($("cheri"), 40, 0.1, { x: -40 });
+      show($("cheri"), 41.8, 0.1, { x: -40 });
       pop(`${$("cheri")} [data-pop]`, 41.85, 0.06);
-      show($("kernels"), 38, 0.1, { x: 40 });
+      show($("kernels"), 42, 0.1, { x: 40 });
       pop(`${$("kernels")} [data-pop]`, 42.05, 0.06);
       show($("future-box"), 42.3, 0.15, { y: 30 });
       hide($("cheri"), 43.3);
@@ -2040,7 +2061,7 @@ export function Scene() {
       />
 
       {/* 作品一覧は固定画面の外。普通のページとして最後まで読める */}
-      <section className={s.works} aria-label="Projects">
+      <section ref={works} className={s.works} aria-label="Projects">
         <h2 className={s.worksHead}>
           <span>Build from scratch.</span>
           <span>Understand deeper.</span>
