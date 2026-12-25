@@ -30,3 +30,9 @@ WHOAMI (4.4–6.5, ame ground) was inserted after CORE: a braille self-portrait 
 
 LANGUAGE (23.7) now opens with a 0.8-unit title card ("Languages I write in." / 使用言語) and numbers each panel 01–03; every later time shifted +0.8 (SCENES 46.2). A "SCROLL ↓" nudge appears after 1.4 s of idle when auto-scroll is off.
 INDEX now shows one shape per table-of-contents item (12, 0.15 units each) and highlights that row; INDEX lengthened by 1.0 (SCENES 47.2).
+
+## Reading holds and navigation
+
+- `HOLDS` in `src/Experience.tsx` lists `[time, length]` pairs. At each one the scroll keeps going but the timeline stays put, so text can be read. Cue times are never shifted for this; only the scroll → time mapping (`drive`) gets flat segments. Total scroll length is `UNITS` (scenes + holds).
+- To add a hold, pick a time where a box is fully shown and append it; nothing else moves.
+- The chapter name in the top bar opens a menu (jump without fast-forwarding). Space / PageDown go to the next hold, Shift+Space / PageUp to the previous one; the NEXT button does the same.

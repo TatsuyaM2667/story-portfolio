@@ -1436,10 +1436,114 @@
     pointer-events: none;
     opacity: 0;
     transition: opacity 0.3s, translate 0.3s;
+    cursor: pointer;
 }
 .nudge[data-on="1"] {
     opacity: 1;
     translate: -50% 0;
+    pointer-events: auto;
+}
+.nudge:hover {
+    background: var(--red);
+}
+.kbd {
+    font: inherit;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    padding: 3px 6px;
+    border: 1px solid currentColor;
+    opacity: 0.7;
+}
+@media (hover: none) {
+    .kbd { display: none; }
+}
+/* スマホ: 説明カードに重ならないよう、下の帯の中に収める */
+@media (max-width: 700px) {
+    .nudge {
+        bottom: calc((var(--barh) - 30px) / 2);
+        height: 30px;
+        padding: 0 12px;
+        gap: 8px;
+        box-shadow: none;
+        font-size: 10px;
+        letter-spacing: 0.2em;
+    }
+    .nudge span[lang="ja"] {
+        font-size: 11px;
+    }
+    .bar .mark {
+        display: none;
+    }
+    .bar button,
+    .bar a {
+        white-space: nowrap;
+    }
+    .menuBtn {
+        padding: 7px 6px;
+        gap: 6px;
+    }
+}
+
+/* ---------- 目次（上の帯の真ん中） ---------- */
+.menu {
+    position: relative;
+}
+.menuBtn {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    background: none;
+    border: 1px solid transparent;
+    padding: 7px 10px;
+    cursor: pointer;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+.menuBtn i {
+    font-style: normal;
+    color: var(--yellow);
+}
+.menuBtn:hover,
+.menuBtn[aria-expanded="true"] {
+    border-color: currentColor;
+}
+.menuList {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 50%;
+    translate: -50% 0;
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+    background: var(--ink);
+    border: 1px solid var(--paper);
+    box-shadow: 6px 6px 0 var(--red);
+    min-width: 220px;
+    max-height: calc(100svh - var(--barh) * 2 - 24px);
+    overflow-y: auto;
+}
+.menuList button {
+    font: inherit;
+    letter-spacing: inherit;
+    color: var(--paper);
+    background: none;
+    border: 0;
+    width: 100%;
+    text-align: left;
+    padding: 9px 12px;
+    cursor: pointer;
+}
+.menuList button:hover,
+.menuList button:focus-visible {
+    background: var(--paper);
+    color: var(--ink);
+}
+.menuOut {
+    border-top: 1px solid rgba(243, 239, 230, 0.25);
+}
+.menuOut button {
+    color: var(--yellow);
 }
 .nudge i {
     font-style: normal;

@@ -47,6 +47,39 @@ const SCENES = 47.2; // タイムラインの長さ（単位）
 const VH_PER_UNIT = 170;
 /** 自動スクロールの速さ: 1 単位を何秒で見せるか。総集編の切り返し（0.12 単位）が約 0.5 秒になり、全体で約 3 分 */
 const SEC_PER_UNIT = 4.2;
+/**
+ * 読ませる止まり場所: [タイムライン上の時刻, 止まる長さ（単位）]。
+ * 説明が出そろった瞬間で、スクロールしても場面が進まない区間を作る。
+ * 演出の時刻は動かさず、スクロール量 → 時刻の対応だけを平らにする。
+ */
+const HOLDS: [number, number][] = [
+  [2.3, 0.25], // CORE
+  [5.75, 0.5], // WHOAMI
+  [10.35, 0.5], // CIRCUIT
+  [13.5, 0.5], // HARDWARE
+  [15.85, 0.5], // RADIO
+  [18.6, 0.5], // EDGE
+  [21.4, 0.5], // KERNEL
+  [23.75, 0.5], // SOURCE
+  [25.3, 0.25], // LANGUAGE（一覧）
+  [26.12, 0.35],
+  [26.87, 0.35],
+  [27.62, 0.35],
+  [28.85, 0.4],
+  [31.95, 0.4], // UNIX
+  [34.1, 0.4], // WEB
+  [37.2, 0.4], // DESKTOP
+  [39.6, 0.5], // TERMINAL
+  [42.85, 0.5], // FUTURE
+  [45.15, 0.3], // RECAP
+];
+/** スクロールの長さ（単位）= 演出 + 止まり場所 */
+const UNITS = SCENES + HOLDS.reduce((a, [, d]) => a + d, 0);
+/** タイムライン上の時刻 → スクロール量（単位） */
+const unitsAt = (t: number) =>
+  t + HOLDS.reduce((a, [h, d]) => a + (h < t ? d : 0), 0);
+/** 止まり場所の真ん中（スクロール量） */
+const STOPS = HOLDS.map(([h, d]) => unitsAt(h) + d / 2);
 
 const P = Object.fromEntries(projects.map((p) => [p.id, p]));
 const C = COLORS;
@@ -340,8 +373,10 @@ export function Experience() {
   const root = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const works = useRef<HTMLElement>(null);
+  const driveRef = useRef<gsap.core.Timeline | null>(null);
   const [auto, setAuto] = useState(!reducedMotion); // 既定でオン。動きを減らす設定の人にはオフ
   const [nudge, setNudge] = useState(false);
+  const [menu, setMenu] = useState(false);
 
   // 手でスクロールしていて止まったら「まだ続く」を出す。最後まで来たら出さない
   useEffect(() => {
@@ -385,6 +420,78 @@ export function Experience() {
     };
   }, []);
 
+  // スクロール量（単位）⇔ 画面の位置
+  const yAt = (u: number) => {
+    const el = track.current;
+    return el ? el.offsetTop + (u / UNITS) * (el.offsetHeight - innerHeight) : 0;
+  };
+  const unitsNow = () => {
+    const el = track.current;
+    return el
+      ? ((window.scrollY - el.offsetTop) / (el.offsetHeight - innerHeight)) * UNITS
+      : 0;
+  };
+
+  /** 次（前）の止まり場所まで、場面を流しながら運ぶ。最後の次は作品一覧 */
+  const step = (dir: 1 | -1) => {
+    const u = unitsNow();
+    const to =
+      dir > 0
+        ? STOPS.find((v) => v > u + 0.05)
+        : [...STOPS].reverse().find((v) => v < u - 0.05);
+    if (to === undefined) {
+      if (dir > 0 && works.current) scrollToEl(works.current);
+      else if (dir < 0) scrollToY(0, 1.2);
+      return;
+    }
+    scrollToY(yAt(to), Math.min(2.4, 0.7 + Math.abs(to - u) * 0.35));
+  };
+
+  /** 目次から飛ぶ: 即座に移動し、途中の場面を早送りで見せない */
+  const jump = (t: number) => {
+    setMenu(false);
+    scrollToY(yAt(unitsAt(t) + 0.12));
+    ScrollTrigger.update();
+    driveRef.current?.scrollTrigger?.getTween()?.progress(1);
+  };
+
+  // Space / PageDown で次の止まり場所、Shift+Space / PageUp で前へ（作品一覧より上でだけ）
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = track.current;
+      const t = e.target as HTMLElement;
+      if (!el || t.closest("input, textarea, button, a, [contenteditable]")) return;
+      if (window.scrollY > el.offsetTop + el.offsetHeight - innerHeight + 4) return;
+      const next = (e.key === " " && !e.shiftKey) || e.key === "PageDown";
+      const prev = (e.key === " " && e.shiftKey) || e.key === "PageUp";
+      if (!next && !prev) return;
+      e.preventDefault();
+      step(next ? 1 : -1);
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  });
+
+  // 開発時の撮影用: タイムライン上の時刻 → 画面の位置
+  if (import.meta.env.DEV)
+    (window as unknown as { yAt: (t: number) => number }).yAt = (t) =>
+      yAt(unitsAt(t));
+
+  // 目次は Esc か外側のクリックで閉じる
+  useEffect(() => {
+    if (!menu) return;
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !(e.target as HTMLElement).closest("[data-menu]"))
+        setMenu(false);
+    };
+    addEventListener("keydown", close);
+    addEventListener("pointerdown", close);
+    return () => {
+      removeEventListener("keydown", close);
+      removeEventListener("pointerdown", close);
+    };
+  }, [menu]);
+
   // 自動スクロール（既定でオン）。ホイール・タッチ・キー操作で止まり、タイムラインの終わりで止まる
   useEffect(() => {
     const el = track.current;
@@ -396,6 +503,7 @@ export function Experience() {
     let raf = requestAnimationFrame(function step(now) {
       const dt = Math.min(1, (now - last) / 1000); // 非表示タブから戻ったときに一気に飛ばない。重いコマでも速さは保つ
       last = now;
+      if (Math.abs(window.scrollY - y) > innerHeight) y = window.scrollY; // 目次から飛んだら、そこから続ける
       y += ((innerHeight * VH_PER_UNIT) / 100 / SEC_PER_UNIT) * dt;
       scrollToY(Math.min(y, end));
       if (y >= end) return stop();
@@ -423,12 +531,7 @@ export function Experience() {
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({
         defaults: { ease: "power2.inOut" },
-        scrollTrigger: {
-          trigger: track.current,
-          start: "top top",
-          end: "bottom bottom",
-          scrub: reducedMotion ? true : 1,
-        },
+        paused: true, // スクロールで直接は動かさない。下の drive が時刻を送る
       });
 
       /* ---- 道具 ---- */
@@ -1325,6 +1428,24 @@ export function Experience() {
       );
       tl.set({}, {}, SCENES);
 
+      // スクロール → 時刻。止まり場所では時刻を進めず、読む間をつくる
+      const drive = gsap.timeline({
+        defaults: { ease: "none" },
+        scrollTrigger: {
+          trigger: track.current,
+          start: "top top",
+          end: "bottom bottom",
+          scrub: reducedMotion ? true : 1,
+        },
+      });
+      let at = 0;
+      for (const [h, d] of [...HOLDS, [SCENES, 0] as [number, number]]) {
+        drive.add(tl.tweenFromTo(at, h, { ease: "none", immediateRender: false }));
+        if (d) drive.to({}, { duration: d });
+        at = h;
+      }
+      driveRef.current = drive;
+
       // 黒帯の計器表示（場面名・番地・タイムコード・進み具合）
       const label = one("[data-chapter]");
       const addr = one("[data-addr]");
@@ -1340,7 +1461,7 @@ export function Experience() {
         const sec = time * 10;
         if (tc)
           tc.textContent = `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(Math.floor(sec % 60)).padStart(2, "0")}:${String(Math.floor((sec % 1) * 24)).padStart(2, "0")}`;
-        if (bar) bar.style.transform = `scaleX(${time / SCENES})`;
+        if (bar) bar.style.transform = `scaleX(${unitsAt(time) / UNITS})`;
       });
     }, root);
     return () => ctx.revert();
@@ -2023,7 +2144,51 @@ export function Scene() {
       {/* 黒帯と計器表示 */}
       <header className={`${s.bar} ${s.top}`}>
         <span className={s.mark}>TATSUYA.SYS</span>
-        <span data-chapter>00 POST</span>
+        <div className={s.menu} data-menu>
+          <button
+            type="button"
+            className={s.menuBtn}
+            aria-expanded={menu}
+            aria-controls="chapters"
+            aria-label="Chapters"
+            onClick={() => setMenu((v) => !v)}
+          >
+            <span data-chapter>00 POST</span>
+            <i aria-hidden="true">▾</i>
+          </button>
+          {menu && (
+            <ol id="chapters" className={s.menuList}>
+              {CHAPTERS.map(([t, name]) => (
+                <li key={name}>
+                  <button type="button" onClick={() => jump(t)}>
+                    {name}
+                  </button>
+                </li>
+              ))}
+              {(
+                [
+                  ["WORKS ↓", "Projects"],
+                  ["CONTACT ↓", "Contact"],
+                ] as const
+              ).map(([name, label]) => (
+                <li key={name} className={s.menuOut}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenu(false);
+                      const el = document.querySelector<HTMLElement>(
+                        `[aria-label="${label}"]`,
+                      );
+                      if (el) scrollToEl(el);
+                    }}
+                  >
+                    {name}
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
         <span className={s.barR}>
           <button
             type="button"
@@ -2048,15 +2213,23 @@ export function Scene() {
         </span>
         <span>REC ●</span>
       </div>
-      <p className={s.nudge} data-on={nudge ? 1 : 0} aria-hidden={!nudge}>
-        <span>SCROLL</span>
+      <button
+        type="button"
+        className={s.nudge}
+        data-on={nudge ? 1 : 0}
+        aria-hidden={!nudge}
+        tabIndex={nudge ? 0 : -1}
+        onClick={() => step(1)}
+      >
+        <span>NEXT</span>
         <i aria-hidden="true">↓</i>
-        <span lang="ja">下へスクロールして進む</span>
-      </p>
+        <span lang="ja">スクロールかタップで次へ</span>
+        <kbd className={s.kbd}>SPACE</kbd>
+      </button>
 
       <div
         ref={track}
-        style={{ height: `${SCENES * VH_PER_UNIT}vh` }}
+        style={{ height: `${UNITS * VH_PER_UNIT}vh` }}
         aria-hidden="true"
       />
 

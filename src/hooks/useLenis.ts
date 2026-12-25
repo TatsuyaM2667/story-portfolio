@@ -16,10 +16,18 @@ export function scrollToEl(el: HTMLElement) {
   else el.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth" });
 }
 
-/** 自動スクロール用: Lenis の補間を通さず、その位置へ即座に動かす */
-export function scrollToY(y: number) {
-  if (instance) instance.scrollTo(y, { immediate: true, force: true });
-  else window.scrollTo(0, y);
+/** その位置へ動かす。duration（秒）なしなら即座に（自動スクロール・目次から飛ぶとき） */
+export function scrollToY(y: number, duration?: number) {
+  if (instance)
+    instance.scrollTo(
+      y,
+      duration ? { duration, force: true } : { immediate: true, force: true },
+    );
+  else
+    window.scrollTo({
+      top: y,
+      behavior: duration && !reducedMotion ? "smooth" : "auto",
+    });
 }
 
 export function useLenis() {
